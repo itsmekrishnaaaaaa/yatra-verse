@@ -1,0 +1,337 @@
+// Yatra Verse — database schema.
+//
+// Design rule: Yatra Verse sits ON TOP of travel services, so this database
+// stores what we need to run the product (users, trips, generated plans,
+// saved places, a cache of upstream responses) and a LOCAL CATALOGUE of
+// destination content we are allowed to hold. It is deliberately not a global
+// travel database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Where a row came from. `seed` and `import` are our own data, `google` and
+/// `partner` are upstream providers we are permitted to cache.
+enum DataSource {
+  seed
+  import
+  user
+  google
+  partner
+}
+
+enum TripStatus {
+  planned
+  saved
+  archived
+}
+
+enum ItineraryItemKind {
+  activity
+  meal
+  transport
+  rest
+}
+
+enum BudgetCategory {
+  travel
+  accommodation
+  food
+  activities
+  transport
+  personal
+}
+
+// ---------------------------------------------------------------------------
+// Accounts
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  /// Null until the traveller sets a password, so social sign-in can be added
+  /// without a migration that breaks existing rows.
+  passwordHash String?
+  displayName  String?
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  trips       Trip[]
+  savedPlaces SavedPlace[]
+
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Destination catalogue (bulk-loadable)
+// ---------------------------------------------------------------------------
+
+model City {
+  id          String  @id
+  name        String
+  country     String
+  countryCode String?
+  /// Coarse travel region, used for cost and distance estimates.
+  region      String
+  lat         Float
+  lng         Float
+  timezone    String?
+  airportName String?
+  /// Multiplier applied to everyday costs relative to a mid-cost country.
+  costIndex   Float   @default(1)
+  coverColor  String  @default("#123B63")
+  imageKey    String?
+  /// Shown on the Home "popular destinations" row.
+  featured    Boolean @default(false)
+  /// True when the content is generated placeholder data, not verified facts.
+  isPlaceholder Boolean @default(false)
+  source      DataSource @default(seed)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  places Place[]
+  hotels Hotel[]
+
+  tripsAsDestination Trip[] @relation("TripDestination")
+  tripsAsOrigin      Trip[] @relation("TripOrigin")
+
+  @@index([name])
+  @@index([country])
+  @@index([region])
+  @@map("cities")
+}
+
+/// Attractions, museums, markets, viewpoints, neighbourhoods AND restaurants.
+/// Restaurants are rows with category = 'restaurant', which keeps one search
+/// path and one map layer for every point of interest.
+model Place {
+  id          String  @id
+  cityId      String
+  name        String
+  /// attraction | museum | nature | view | shopping | nightlife | beach |
+  /// temple | market | restaurant  (kept as text so new datasets are additive)
+  category    String
+  area        String
+  lat         Float
+  lng         Float
+  address     String?
+  /// Typical time a visitor spends here, in minutes.
+  visitMinutes Int    @default(60)
+  /// Opening window as decimal hours, e.g. 9.5 = 09:30, 24 = midnight.
+  openHour    Float   @default(9)
+  closeHour   Float   @default(18)
+  /// 0 = free, 1 = cheap, 2 = moderate, 3 = expensive.
+  priceTier   Int     @default(1)
+  rating      Float?
+  reviewCount Int?
+  /// Interest ids this place satisfies, matching the app's preference ids.
+  interests   String[] @default([])
+  source      DataSource @default(seed)
+  externalId  String?
+  isPlaceholder Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  city City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  itineraryItems ItineraryItem[]
+  savedPlaces    SavedPlace[]
+
+  @@index([cityId, category])
+  @@index([cityId, area])
+  @@index([cityId, priceTier])
+  @@index([lat, lng])
+  @@map("places")
+}
+
+model Hotel {
+  id          String  @id
+  cityId      String
+  name        String
+  area        String
+  lat         Float
+  lng         Float
+  address     String?
+  /// Rate for one room for one night, in `currency`.
+  nightlyRate Float
+  currency    String  @default("AUD")
+  starRating  Int?
+  rating      Float?
+  reviewCount Int?
+  distanceToCentreKm Float?
+  amenities   String[] @default([])
+  source      DataSource @default(seed)
+  externalId  String?
+  isPlaceholder Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  city City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  trips Trip[]
+
+  @@index([cityId])
+  @@index([cityId, nightlyRate])
+  @@index([lat, lng])
+  @@map("hotels")
+}
+
+// ---------------------------------------------------------------------------
+// Trips and generated plans
+// ---------------------------------------------------------------------------
+
+model Trip {
+  id      String @id @default(cuid())
+  /// Null while the trip is being built before sign-in.
+  userId  String?
+
+  destinationCityId String
+  originCityId      String?
+  /// Denormalised so a trip still reads correctly if a city row is replaced.
+  destinationName   String
+  originName        String?
+  startDate         DateTime
+  endDate           DateTime
+  adults            Int      @default(1)
+  children          Int      @default(0)
+  currency          String   @default("AUD")
+  totalBudget       Float
+  status            TripStatus @default(planned)
+  coverColor        String   @default("#123B63")
+  /// Set when the traveller locks in a specific property.
+  chosenHotelId     String?
+  /// Full generated plan as returned to the app. Days, items and budget lines
+  /// are also written to their own tables for querying; this snapshot is what
+  /// guarantees a saved trip reopens exactly as it was generated.
+  plan              Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user        User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  destination City   @relation("TripDestination", fields: [destinationCityId], references: [id])
+  origin      City?  @relation("TripOrigin", fields: [originCityId], references: [id])
+  chosenHotel Hotel? @relation(fields: [chosenHotelId], references: [id], onDelete: SetNull)
+
+  preferences        TripPreference?
+  days               ItineraryDay[]
+  budgetAllocations  BudgetAllocation[]
+  savedPlaces        SavedPlace[]
+
+  @@index([userId, status])
+  @@index([startDate])
+  @@map("trips")
+}
+
+/// One row per trip. Interests are stored as JSON because the set of
+/// interests is extensible and never queried in aggregate.
+model TripPreference {
+  tripId       String @id
+  interests    Json   @default("{}")
+  accommodation String @default("comfort")
+  food          String @default("mixed")
+  activityLevel String @default("moderate")
+  travelStyles  String[] @default([])
+  transport     String @default("mixed")
+  spending      String @default("medium")
+  notes         String @default("")
+  updatedAt     DateTime @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@map("trip_preferences")
+}
+
+model ItineraryDay {
+  id       String   @id @default(cuid())
+  tripId   String
+  dayIndex Int
+  date     DateTime
+  area     String
+  summary  String?
+
+  trip  Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  items ItineraryItem[]
+
+  @@unique([tripId, dayIndex])
+  @@index([tripId])
+  @@map("itinerary_days")
+}
+
+model ItineraryItem {
+  id       String @id @default(cuid())
+  dayId    String
+  /// Position within the day, so ordering never depends on time strings.
+  position Int
+  kind     ItineraryItemKind
+  title    String
+  subtitle String?
+  startTime String
+  endTime   String
+  area      String
+  placeId   String?
+  placeName String?
+  lat       Float?
+  lng       Float?
+  estimatedCost Float @default(0)
+  locked    Boolean @default(false)
+
+  day   ItineraryDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  place Place?       @relation(fields: [placeId], references: [id], onDelete: SetNull)
+
+  @@unique([dayId, position])
+  @@index([dayId])
+  @@map("itinerary_items")
+}
+
+model BudgetAllocation {
+  id       String @id @default(cuid())
+  tripId   String
+  category BudgetCategory
+  amount   Float
+  share    Float  @default(0)
+  /// True when the line was reduced in response to an over-budget plan.
+  trimmed  Boolean @default(false)
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, category])
+  @@index([tripId])
+  @@map("budget_allocations")
+}
+
+model SavedPlace {
+  id        String   @id @default(cuid())
+  userId    String
+  placeId   String
+  tripId    String?
+  createdAt DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  trip  Trip?  @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, placeId])
+  @@index([userId])
+  @@map("saved_places")
+}
+
+/// Cache of upstream API responses (Places, accommodation, routing, AI) so we
+/// stay inside rate limits and do not pay twice for the same lookup.
+model TripApiCache {
+  id        String   @id @default(cuid())
+  provider  String
+  cacheKey  String
+  payload   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([provider, cacheKey])
+  @@index([expiresAt])
+  @@map("trip_api_cache")
+}
