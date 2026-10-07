@@ -1,0 +1,23 @@
+{
+  "name": "yatra-verse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Yatra Verse: budget-first AI travel planning (Expo mobile app, Express API, shared domain engines).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "npm install && npm --prefix backend install && npm --prefix mobile install",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:mobile": "npm --prefix mobile run start",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix mobile run typecheck",
+    "lint": "npm --prefix backend run lint && npm --prefix mobile run lint",
+    "test": "npm --prefix backend run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm run test"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.9"
+  }
+}

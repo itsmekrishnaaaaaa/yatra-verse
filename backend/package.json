@@ -9,6 +9,9 @@
     "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --packages=external --outfile=dist/index.js",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint . && cd ../shared && eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",
@@ -31,13 +34,20 @@
     "seed": "tsx prisma/seed.ts"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.6.0",
-    "esbuild": "^0.25.10",
+    "@types/supertest": "^7.2.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.13.0",
     "prisma": "^6.16.2",
+    "supertest": "^7.3.1",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.2"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.71.1",
+    "vitest": "^5.0.3"
   }
 }

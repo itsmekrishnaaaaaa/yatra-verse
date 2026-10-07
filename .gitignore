@@ -6,5 +6,13 @@
 # Dependencies and build
 node_modules/
 dist/
-.DS_Store
+coverage/
 *.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
