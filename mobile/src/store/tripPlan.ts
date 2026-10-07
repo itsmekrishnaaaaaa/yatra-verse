@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { Trip, UpcomingTrip } from '../types';
-import { sampleTrip } from '../mock/trip';
 import {
   deleteTripFromAccount,
   fetchTrip,
@@ -15,7 +14,6 @@ type TripPlanStore = {
   savedStatus: 'idle' | 'loading' | 'ready' | 'error';
   savedError: string | null;
   setCurrent: (trip: Trip | null) => void;
-  openSample: () => void;
   loadSaved: () => Promise<void>;
   /** Saves to the account. Rejects with a user-facing error on failure. */
   saveTrip: (trip: Trip) => Promise<void>;
@@ -32,7 +30,6 @@ export const useTripPlan = create<TripPlanStore>((set, get) => ({
   savedError: null,
 
   setCurrent: (trip) => set({ current: trip }),
-  openSample: () => set({ current: sampleTrip }),
 
   loadSaved: async () => {
     set({ savedStatus: 'loading', savedError: null });

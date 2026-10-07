@@ -1,16 +1,18 @@
 {
   "expo": {
     "name": "Yatra Verse",
-    "slug": "mobile",
+    "slug": "yatra-verse",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
-    "userInterfaceStyle": "automatic",
+    "scheme": "yatraverse",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.yatraverse.app"
     },
     "android": {
+      "package": "com.yatraverse.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -33,7 +35,6 @@
           "imageWidth": 160
         }
       ],
-      "@react-native-community/datetimepicker",
       "expo-secure-store"
     ],
     "experiments": {
