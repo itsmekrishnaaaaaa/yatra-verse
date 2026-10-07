@@ -42,11 +42,18 @@ const defaultOrigin: Place = {
   lng: 151.2093,
 };
 
-const initial: DraftData = {
+function daysFromToday(days: number): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+const initial = (): DraftData => ({
   destination: defaultDestination,
   origin: defaultOrigin,
-  startDate: new Date(2025, 9, 12),
-  endDate: new Date(2025, 9, 19),
+  startDate: daysFromToday(30),
+  endDate: daysFromToday(36),
   adults: 2,
   children: 0,
   budget: '3500',
@@ -65,10 +72,10 @@ const initial: DraftData = {
   transport: 'mixed',
   spending: 'medium',
   notes: '',
-};
+});
 
 export const useTripDraft = create<DraftStore>((set) => ({
-  ...initial,
+  ...initial(),
   update: (patch) => set(patch),
-  reset: () => set(initial),
+  reset: () => set(initial()),
 }));

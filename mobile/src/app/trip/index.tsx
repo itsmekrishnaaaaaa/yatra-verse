@@ -1,134 +1,222 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { Image } from 'expo-image';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { useCurrentTrip } from '../../features/trip/useCurrentTrip';
-import { COVER } from '../../mock/covers';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-interface CategoryTile {
-  id: string;
-  label: string;
-  amount: string;
-  icon: IconName;
-  iconColor: string;
-  bgColor: string;
-}
-
-const TILES: CategoryTile[] = [
-  { id: 'flight', label: 'Flight', amount: '$1,100', icon: 'airplane-outline', iconColor: '#0284C7', bgColor: '#F0F9FF' },
-  { id: 'stay', label: 'Accommodation', amount: '$900', icon: 'bed-outline', iconColor: '#0D9488', bgColor: '#F0FDFA' },
-  { id: 'food', label: 'Food', amount: '$450', icon: 'restaurant-outline', iconColor: '#EA580C', bgColor: '#FFF7ED' },
-  { id: 'act', label: 'Activities', amount: '$400', icon: 'ticket-outline', iconColor: '#7C3AED', bgColor: '#F5F3FF' },
-  { id: 'trans', label: 'Transport', amount: '$250', icon: 'car-outline', iconColor: '#2563EB', bgColor: '#EFF6FF' },
-  { id: 'pers', label: 'Personal', amount: '$400', icon: 'bag-handle-outline', iconColor: '#DB2777', bgColor: '#FDF2F8' },
-];
+import { NoTripState } from '../../features/trip/NoTripState';
+import { useTripPlan } from '../../store/tripPlan';
+import { useRequireAccount } from '../../features/auth/useRequireAccount';
+import { CATEGORY_META } from '../../features/trip/categoryMeta';
+import { formatMoney, shortDate, travellersLabel, tripDateRange } from '../../features/trip/tripLabels';
+import type { Trip } from '../../types';
 
 export default function TripOverview() {
   const { trip } = useCurrentTrip();
+  if (!trip) return <NoTripState />;
+  return <Overview trip={trip} />;
+}
+
+function Overview({ trip }: { trip: Trip }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { signedIn, openLogin } = useRequireAccount();
+  const isSaved = useTripPlan((s) => trip.status === 'saved' || s.saved.some((item) => item.id === trip.id));
+  const saveTrip = useTripPlan((s) => s.saveTrip);
+  const unsaveTrip = useTripPlan((s) => s.unsaveTrip);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // Set when a guest taps Save; the save completes once they have signed in.
+  const [saveAfterSignIn, setSaveAfterSignIn] = useState(false);
+
+  const runSave = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await action();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not update your saved trips.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (saveAfterSignIn && signedIn) {
+      setSaveAfterSignIn(false);
+      void runSave(() => saveTrip(trip));
+    }
+    // runSave is recreated each render; the trigger is the sign-in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveAfterSignIn, signedIn]);
+
+  const toggleSave = () => {
+    if (busy) return;
+    if (!signedIn) {
+      setSaveAfterSignIn(true);
+      openLogin('signup');
+      return;
+    }
+    void runSave(() => (isSaved ? unsaveTrip(trip.id) : saveTrip(trip)));
+  };
+
+  const { budget } = trip;
+  const usedPct = budget.total > 0 ? Math.round((budget.estimated / budget.total) * 100) : 0;
+  const over = budget.remaining < 0;
+  const hotel = trip.accommodation;
+  const nights = trip.days.length - 1;
 
   return (
     <View style={styles.container}>
-      {/* Top Header */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Pressable onPress={() => router.replace('/home')} hitSlop={12} style={styles.iconBtn}>
+        <Pressable onPress={() => router.replace('/home')} hitSlop={12} style={styles.iconBtn} accessibilityLabel="Home">
           <Ionicons name="arrow-back" size={24} color={colors.navy} />
         </Pressable>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Tokyo, Japan</Text>
-          <Text style={styles.headerSub}>12 Oct – 19 Oct · 2 travellers</Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {trip.destinationName}, {trip.destinationCountry}
+          </Text>
+          <Text style={styles.headerSub}>
+            {tripDateRange(trip)} · {travellersLabel(trip)}
+          </Text>
         </View>
-        <Pressable onPress={() => router.push('/trip/edit')} hitSlop={12} style={styles.iconBtn}>
-          <Ionicons name="create-outline" size={22} color={colors.navy} />
+        <Pressable
+          onPress={toggleSave}
+          hitSlop={8}
+          style={styles.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel={isSaved ? 'Remove from saved trips' : 'Save trip'}
+        >
+          {busy ? (
+            <ActivityIndicator size="small" color={colors.navy} />
+          ) : (
+            <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={22} color={colors.navy} />
+          )}
         </Pressable>
       </View>
 
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 110 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Hero Photo Card matching Screen 8 */}
-        <View style={styles.heroCard}>
-          <Image
-            source={{ uri: COVER.tokyoHero }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-          />
+      <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+        {saveError ? (
+          <View style={styles.errorBanner}>
+            <Ionicons name="alert-circle" size={18} color={colors.danger} />
+            <Text style={styles.errorText}>{saveError}</Text>
+          </View>
+        ) : isSaved ? (
+          <View style={[styles.saveBanner, styles.savedBanner]}>
+            <Ionicons name="checkmark-circle" size={18} color={colors.teal} />
+            <Text style={styles.saveBannerText}>Saved to your trips</Text>
+          </View>
+        ) : (
+          <Pressable style={styles.saveBanner} onPress={toggleSave} accessibilityRole="button">
+            <Ionicons name="bookmark-outline" size={18} color={colors.teal} />
+            <Text style={styles.saveBannerText}>
+              {signedIn ? 'Save this trip to find it later' : 'Create a free account to save this trip'}
+            </Text>
+            <Text style={styles.saveBannerAction}>{busy ? 'Saving…' : 'Save'}</Text>
+          </Pressable>
+        )}
+
+        <View style={[styles.hero, { backgroundColor: trip.coverColor || colors.navy }]}>
+          <View style={styles.heroBadge}>
+            <Ionicons name="sparkles" size={12} color={colors.textInverse} />
+            <Text style={styles.heroBadgeText}>Planned with AI</Text>
+          </View>
+          <Text style={styles.heroTitle}>{trip.destinationName}</Text>
+          <Text style={styles.heroSub}>
+            {trip.days.length} days from {trip.originName}
+          </Text>
         </View>
 
-        {/* Total Budget Card with 94% Gauge */}
         <View style={styles.budgetCard}>
           <View style={styles.budgetLeft}>
             <Text style={styles.budgetLabel}>Total Budget</Text>
-            <Text style={styles.budgetAmount}>$3,500 AUD</Text>
-            <Text style={styles.budgetEst}>Estimated: $3,284</Text>
-            <Text style={styles.budgetRem}>Remaining: $216</Text>
+            <Text style={styles.budgetAmount}>{formatMoney(budget.total, budget.currency)}</Text>
+            <Text style={styles.budgetEst}>Estimated: {formatMoney(budget.estimated, budget.currency)}</Text>
+            <Text style={[styles.budgetRem, over && { color: colors.danger }]}>
+              {over
+                ? `Over by ${formatMoney(budget.overBy, budget.currency)}`
+                : `Remaining: ${formatMoney(budget.remaining, budget.currency)}`}
+            </Text>
           </View>
-
-          <View style={styles.gaugeWrap}>
-            <View style={styles.gaugeOuter}>
-              <View style={styles.gaugeInner}>
-                <Text style={styles.gaugeVal}>94%</Text>
-                <Text style={styles.gaugeSub}>Used</Text>
-              </View>
-            </View>
+          <View style={[styles.gaugeOuter, over && { borderColor: colors.danger }]}>
+            <Text style={styles.gaugeVal}>{usedPct}%</Text>
+            <Text style={styles.gaugeSub}>Used</Text>
           </View>
         </View>
 
-        {/* 3x2 Category Grid */}
         <View style={styles.grid}>
-          {TILES.map((t) => (
-            <View key={t.id} style={styles.tileCard}>
-              <View style={[styles.tileIconCircle, { backgroundColor: t.bgColor }]}>
-                <Ionicons name={t.icon} size={20} color={t.iconColor} />
-              </View>
-              <Text style={styles.tileLabel}>{t.label}</Text>
-              <Text style={styles.tileAmount}>{t.amount}</Text>
-            </View>
-          ))}
+          {budget.lines.map((line) => {
+            const meta = CATEGORY_META[line.category];
+            return (
+              <Pressable key={line.category} style={styles.tileCard} onPress={() => router.replace('/trip/budget')}>
+                <View style={[styles.tileIconCircle, { backgroundColor: meta.bg }]}>
+                  <Ionicons name={meta.icon} size={20} color={meta.color} />
+                </View>
+                <Text style={styles.tileLabel}>{meta.short}</Text>
+                <Text style={styles.tileAmount}>{formatMoney(line.amount, budget.currency)}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        {/* Section: Your 7-Day Itinerary */}
+        {hotel ? (
+          <>
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>Where you'll stay</Text>
+              <Pressable onPress={() => router.replace('/trip/hotels')}>
+                <Text style={styles.seeAll}>See options</Text>
+              </Pressable>
+            </View>
+            <Pressable style={styles.dayCard} onPress={() => router.replace('/trip/hotels')}>
+              <View style={[styles.dayBadge, { backgroundColor: '#F0FDFA' }]}>
+                <Ionicons name="bed" size={22} color="#0D9488" />
+              </View>
+              <View style={styles.dayInfo}>
+                <Text style={styles.dayTitle} numberOfLines={1}>{hotel.name}</Text>
+                <Text style={styles.dayTags}>
+                  {hotel.area ? `${hotel.area} · ` : ''}
+                  {formatMoney(hotel.nightlyRate, budget.currency)}/night · {nights} {nights === 1 ? 'night' : 'nights'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </Pressable>
+          </>
+        ) : null}
+
         <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>Your 7-Day Itinerary</Text>
-          <Pressable onPress={() => router.push('/trip/itinerary')}>
+          <Text style={styles.sectionTitle}>Your {trip.days.length}-Day Itinerary</Text>
+          <Pressable onPress={() => router.replace('/trip/itinerary')}>
             <Text style={styles.seeAll}>See all</Text>
           </Pressable>
         </View>
 
-        {/* Day 1 Preview Card matching Screen 8 */}
-        <Pressable
-          style={styles.dayCard}
-          onPress={() => router.push('/trip/itinerary')}
-        >
-          <Image
-            source={{ uri: COVER.tokyoHero }}
-            style={styles.dayThumb}
-            contentFit="cover"
-          />
-          <View style={styles.dayInfo}>
-            <Text style={styles.dayTitle}>Day 1 – Arrival & Shibuya</Text>
-            <Text style={styles.dayTags}>Hotels · Dinner · Nightlife</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-        </Pressable>
+        {trip.days.map((day) => (
+          <Pressable
+            key={day.id}
+            style={[styles.dayCard, styles.dayCardSpacing]}
+            onPress={() => router.replace(`/trip/itinerary?day=${day.index}` as never)}
+          >
+            <View style={styles.dayBadge}>
+              <Text style={styles.dayBadgeLabel}>Day</Text>
+              <Text style={styles.dayBadgeNum}>{day.index}</Text>
+            </View>
+            <View style={styles.dayInfo}>
+              <Text style={styles.dayTitle} numberOfLines={1}>{day.summary || day.area}</Text>
+              <Text style={styles.dayTags} numberOfLines={1}>
+                {shortDate(day.date)} · {day.items.length} stops{day.area ? ` · ${day.area}` : ''}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
+        ))}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -136,36 +224,61 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
     backgroundColor: colors.surface,
+    gap: spacing.sm,
   },
-  headerTitleWrap: {
+  headerTitleWrap: { flex: 1, alignItems: 'center' },
+  headerTitle: { ...typography.heading, fontSize: 17, fontWeight: '700', color: colors.navy },
+  headerSub: { ...typography.caption, color: colors.textSecondary, fontSize: 12, marginTop: 2 },
+  iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  saveBanner: {
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-  headerTitle: {
-    ...typography.heading,
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  headerSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroCard: {
+    gap: spacing.sm,
     marginHorizontal: spacing.lg,
     marginTop: spacing.sm,
-    height: 180,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radius.lg,
+    backgroundColor: '#E6F6F3',
+  },
+  savedBanner: { backgroundColor: '#F0FDF4' },
+  saveBannerText: { ...typography.body, flex: 1, fontSize: 13, color: colors.navy },
+  saveBannerAction: { ...typography.body, fontSize: 13, fontWeight: '700', color: colors.teal },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: '#FEF2F2',
+  },
+  errorText: { ...typography.body, flex: 1, fontSize: 13, color: '#B91C1C' },
+  hero: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+    height: 150,
     borderRadius: radius.xl,
-    overflow: 'hidden',
+    padding: spacing.lg,
+    justifyContent: 'flex-end',
     ...shadows.card,
   },
+  heroBadge: {
+    position: 'absolute',
+    top: spacing.md,
+    left: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+  },
+  heroBadgeText: { color: colors.textInverse, fontSize: 11, fontWeight: '600' },
+  heroTitle: { ...typography.title, color: colors.textInverse, fontSize: 30 },
+  heroSub: { ...typography.body, color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 2 },
   budgetCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -179,37 +292,11 @@ const styles = StyleSheet.create({
     borderColor: '#EEF2F6',
     ...shadows.card,
   },
-  budgetLeft: {
-    flex: 1,
-  },
-  budgetLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 12,
-  },
-  budgetAmount: {
-    ...typography.title,
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.navy,
-    marginVertical: 2,
-  },
-  budgetEst: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 12,
-  },
-  budgetRem: {
-    ...typography.caption,
-    color: colors.teal,
-    fontWeight: '600',
-    fontSize: 12,
-    marginTop: 2,
-  },
-  gaugeWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  budgetLeft: { flex: 1 },
+  budgetLabel: { ...typography.caption, color: colors.textSecondary, fontSize: 12 },
+  budgetAmount: { ...typography.title, fontSize: 24, fontWeight: '700', color: colors.navy, marginVertical: 2 },
+  budgetEst: { ...typography.caption, color: colors.textSecondary, fontSize: 12 },
+  budgetRem: { ...typography.caption, color: colors.teal, fontWeight: '600', fontSize: 12, marginTop: 2 },
   gaugeOuter: {
     width: 76,
     height: 76,
@@ -220,32 +307,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  gaugeInner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gaugeVal: {
-    ...typography.heading,
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  gaugeSub: {
-    ...typography.caption,
-    fontSize: 10,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
+  gaugeVal: { ...typography.heading, fontSize: 16, fontWeight: '700', color: colors.navy },
+  gaugeSub: { ...typography.caption, fontSize: 10, color: colors.textSecondary, fontWeight: '600' },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,
-    justifyContent: 'space-between',
   },
   tileCard: {
-    width: '31%',
+    flexBasis: '31%',
+    flexGrow: 1,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
@@ -262,19 +335,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.xs,
   },
-  tileLabel: {
-    ...typography.caption,
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  tileAmount: {
-    ...typography.body,
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.navy,
-    marginTop: 2,
-  },
+  tileLabel: { ...typography.caption, fontSize: 11, color: colors.textSecondary, textAlign: 'center' },
+  tileAmount: { ...typography.body, fontSize: 14, fontWeight: '700', color: colors.navy, marginTop: 2 },
   sectionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -283,17 +345,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
-  sectionTitle: {
-    ...typography.heading,
-    fontSize: 16,
-    color: colors.navy,
-    fontWeight: '700',
-  },
-  seeAll: {
-    ...typography.caption,
-    color: '#0284C7',
-    fontWeight: '600',
-  },
+  sectionTitle: { ...typography.heading, fontSize: 16, color: colors.navy, fontWeight: '700' },
+  seeAll: { ...typography.caption, color: '#0284C7', fontWeight: '600' },
   dayCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -306,24 +359,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     ...shadows.card,
   },
-  dayThumb: {
-    width: 64,
-    height: 64,
+  dayCardSpacing: { marginBottom: spacing.sm },
+  dayBadge: {
+    width: 56,
+    height: 56,
     borderRadius: radius.md,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dayInfo: {
-    flex: 1,
-  },
-  dayTitle: {
-    ...typography.body,
-    fontWeight: '600',
-    fontSize: 14,
-    color: colors.navy,
-  },
-  dayTags: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 12,
-    marginTop: 4,
-  },
+  dayBadgeLabel: { ...typography.caption, fontSize: 10, fontWeight: '600' },
+  dayBadgeNum: { ...typography.heading, fontSize: 18, fontWeight: '700' },
+  dayInfo: { flex: 1 },
+  dayTitle: { ...typography.body, fontWeight: '600', fontSize: 14, color: colors.navy },
+  dayTags: { ...typography.caption, color: colors.textSecondary, fontSize: 12, marginTop: 4 },
 });

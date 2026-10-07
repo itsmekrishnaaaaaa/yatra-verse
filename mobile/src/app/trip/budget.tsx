@@ -3,38 +3,29 @@ import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
-import { Button } from '../../components/ui/Button';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-interface BudgetRow {
-  id: string;
-  label: string;
-  amount: string;
-  pct: string;
-  icon: IconName;
-  iconColor: string;
-  circleColor: string;
-}
-
-const BUDGET_ROWS: BudgetRow[] = [
-  { id: 'flight', label: 'Flight', amount: '$1,100', pct: '31%', icon: 'airplane', iconColor: '#0284C7', circleColor: '#0284C7' },
-  { id: 'stay', label: 'Accommodation', amount: '$900', pct: '26%', icon: 'bed', iconColor: '#0D9488', circleColor: '#0D9488' },
-  { id: 'food', label: 'Food', amount: '$450', pct: '13%', icon: 'restaurant', iconColor: '#EA580C', circleColor: '#EA580C' },
-  { id: 'act', label: 'Activities', amount: '$400', pct: '11%', icon: 'ticket', iconColor: '#7C3AED', circleColor: '#7C3AED' },
-  { id: 'trans', label: 'Transport', amount: '$250', pct: '7%', icon: 'car', iconColor: '#2563EB', circleColor: '#2563EB' },
-  { id: 'pers', label: 'Personal Spending', amount: '$400', pct: '11%', icon: 'bag-handle', iconColor: '#DB2777', circleColor: '#DB2777' },
-];
+import { useCurrentTrip } from '../../features/trip/useCurrentTrip';
+import { NoTripState } from '../../features/trip/NoTripState';
+import { CATEGORY_META } from '../../features/trip/categoryMeta';
+import { formatMoney } from '../../features/trip/tripLabels';
+import type { Trip } from '../../types';
 
 export default function BudgetBreakdown() {
+  const { trip } = useCurrentTrip();
+  if (!trip) return <NoTripState />;
+  return <Breakdown trip={trip} />;
+}
+
+function Breakdown({ trip }: { trip: Trip }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { budget } = trip;
+  const usedPct = budget.total > 0 ? Math.round((budget.estimated / budget.total) * 100) : 0;
+  const over = budget.remaining < 0;
+  const estimatedTotal = budget.lines.reduce((sum, line) => sum + line.amount, 0) || 1;
 
   return (
     <View style={styles.container}>
-      {/* Header matching Screen 12 */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Pressable onPress={() => router.replace('/trip' as never)} hitSlop={12} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={24} color={colors.navy} />
@@ -43,48 +34,66 @@ export default function BudgetBreakdown() {
         <View style={styles.iconBtn} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Top Total Budget and Donut Gauge matching Screen 12 */}
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.topCard}>
-          <Text style={styles.topAmount}>$3,500 AUD</Text>
+          <Text style={styles.topAmount}>{formatMoney(budget.total, budget.currency)}</Text>
           <Text style={styles.topLabel}>Total Budget</Text>
-
-          {/* Donut Chart Visual */}
-          <View style={styles.donutContainer}>
-            <View style={styles.donutRing}>
-              <View style={styles.donutCenter}>
-                <Text style={styles.donutPct}>94%</Text>
-                <Text style={styles.donutUsed}>Used</Text>
-              </View>
-            </View>
+          <View style={[styles.donutRing, over && { borderColor: colors.danger }]}>
+            <Text style={[styles.donutPct, over && { color: colors.danger }]}>{usedPct}%</Text>
+            <Text style={styles.donutUsed}>Used</Text>
           </View>
+          <Text style={[styles.statusText, over && { color: colors.danger }]}>
+            {over
+              ? `Estimated ${formatMoney(budget.estimated, budget.currency)} – over by ${formatMoney(budget.overBy, budget.currency)}`
+              : `Estimated ${formatMoney(budget.estimated, budget.currency)} – ${formatMoney(budget.remaining, budget.currency)} to spare`}
+          </Text>
         </View>
 
-        {/* Category Rows matching Screen 12 */}
         <View style={styles.rowsList}>
-          {BUDGET_ROWS.map((row) => (
-            <View key={row.id} style={styles.catRow}>
-              <View style={[styles.iconDot, { backgroundColor: `${row.iconColor}18` }]}>
-                <Ionicons name={row.icon} size={16} color={row.iconColor} />
+          {budget.lines.map((line, idx) => {
+            const meta = CATEGORY_META[line.category];
+            const share = line.amount / estimatedTotal;
+            return (
+              <View key={line.category} style={[styles.catRow, idx === budget.lines.length - 1 && styles.lastRow]}>
+                <View style={styles.catTop}>
+                  <View style={[styles.iconDot, { backgroundColor: meta.bg }]}>
+                    <Ionicons name={meta.icon} size={16} color={meta.color} />
+                  </View>
+                  <Text style={styles.catName}>{line.label}</Text>
+                  <Text style={styles.catAmount}>{formatMoney(line.amount, budget.currency)}</Text>
+                  <Text style={styles.catPct}>{Math.round(share * 100)}%</Text>
+                </View>
+                <View style={styles.barTrack}>
+                  <View style={[styles.barFill, { width: `${Math.min(100, share * 100)}%`, backgroundColor: meta.color }]} />
+                </View>
               </View>
-              <Text style={styles.catName}>{row.label}</Text>
-              <Text style={styles.catAmount}>{row.amount}</Text>
-              <Text style={styles.catPct}>{row.pct}</Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
-      </ScrollView>
 
-      {/* View Details Button matching Screen 12 */}
-      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Button
-          title="View Details"
-          onPress={() => router.push('/trip/edit')}
-        />
-      </View>
+        {budget.options.length > 0 ? (
+          <>
+            <Text style={styles.sectionTitle}>{over ? 'Ways to fit your budget' : 'Ways to save more'}</Text>
+            {budget.options.map((option) => (
+              <View key={option.id} style={styles.optionCard}>
+                <View style={styles.optionIcon}>
+                  <Ionicons name="bulb-outline" size={18} color={colors.teal} />
+                </View>
+                <View style={styles.optionBody}>
+                  <Text style={styles.optionTitle}>{option.label}</Text>
+                  <Text style={styles.optionDetail}>{option.detail}</Text>
+                </View>
+                {option.savings > 0 ? (
+                  <Text style={styles.optionSavings}>
+                    {option.id === 'increase-budget' ? '+' : '−'}
+                    {formatMoney(option.savings, budget.currency)}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+          </>
+        ) : null}
+      </ScrollView>
     </View>
   );
 }
@@ -99,67 +108,22 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     backgroundColor: colors.surface,
   },
-  headerTitle: {
-    ...typography.heading,
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: 110,
-  },
-  topCard: {
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  topAmount: {
-    ...typography.title,
-    fontSize: 28,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  topLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 13,
-    marginTop: 2,
-    marginBottom: spacing.lg,
-  },
-  donutContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  headerTitle: { ...typography.heading, fontSize: 17, fontWeight: '700', color: colors.navy },
+  iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 110 },
+  topCard: { alignItems: 'center', marginBottom: spacing.lg },
+  topAmount: { ...typography.title, fontSize: 28, fontWeight: '700', color: colors.navy },
+  topLabel: { ...typography.caption, color: colors.textSecondary, fontSize: 13, marginTop: 2, marginBottom: spacing.lg },
   donutRing: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
     borderWidth: 14,
-    borderColor: '#0284C7',
-    borderTopColor: '#0D9488',
-    borderRightColor: '#EA580C',
-    borderBottomColor: '#0F1E36',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-  donutCenter: {
+    borderColor: colors.teal,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  donutPct: {
-    ...typography.title,
-    fontSize: 26,
-    fontWeight: '700',
-    color: colors.navy,
-  },
+  donutPct: { ...typography.title, fontSize: 26, fontWeight: '700', color: colors.navy },
   donutUsed: {
     ...typography.caption,
     fontSize: 11,
@@ -167,6 +131,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textTransform: 'uppercase',
   },
+  statusText: { ...typography.caption, color: colors.teal, fontWeight: '600', marginTop: spacing.md, textAlign: 'center' },
   rowsList: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
@@ -175,13 +140,9 @@ const styles = StyleSheet.create({
     borderColor: '#EEF2F6',
     ...shadows.card,
   },
-  catRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
+  catRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: spacing.sm },
+  lastRow: { borderBottomWidth: 0 },
+  catTop: { flexDirection: 'row', alignItems: 'center' },
   iconDot: {
     width: 32,
     height: 32,
@@ -190,35 +151,40 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: spacing.md,
   },
-  catName: {
-    ...typography.body,
-    fontSize: 14,
-    color: colors.navy,
-    fontWeight: '500',
-    flex: 1,
-  },
-  catAmount: {
-    ...typography.body,
-    fontSize: 14,
+  catName: { ...typography.body, fontSize: 14, color: colors.navy, fontWeight: '500', flex: 1 },
+  catAmount: { ...typography.body, fontSize: 14, fontWeight: '700', color: colors.navy, marginRight: spacing.md },
+  catPct: { ...typography.caption, fontSize: 12, color: colors.textSecondary, fontWeight: '500', width: 36, textAlign: 'right' },
+  barTrack: { height: 6, borderRadius: 3, backgroundColor: '#F1F5F9', overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3 },
+  sectionTitle: {
+    ...typography.heading,
+    fontSize: 16,
     fontWeight: '700',
     color: colors.navy,
-    marginRight: spacing.md,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
   },
-  catPct: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textSecondary,
-    fontWeight: '500',
-    width: 32,
-    textAlign: 'right',
+  optionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: '#EEF2F6',
   },
-  footer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    backgroundColor: colors.background,
+  optionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#E6F6F3',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  optionBody: { flex: 1 },
+  optionTitle: { ...typography.body, fontSize: 14, fontWeight: '600', color: colors.navy },
+  optionDetail: { ...typography.caption, fontSize: 12, marginTop: 2 },
+  optionSavings: { ...typography.body, fontSize: 13, fontWeight: '700', color: colors.teal },
 });

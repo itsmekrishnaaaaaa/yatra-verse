@@ -15,7 +15,7 @@ import { colors, radius, shadows, spacing, typography } from '../theme';
 import { Button } from '../components/ui/Button';
 import { useTripDraft } from '../store/tripDraft';
 import { CalendarPickerModal } from '../components/CalendarPickerModal';
-import { places } from '../mock/places';
+import { LocationPickerModal } from '../features/search/LocationPickerModal';
 import { Place } from '../types';
 
 const POPULAR_DESTINATIONS: Place[] = [
@@ -61,18 +61,7 @@ export default function CreateTripScreen() {
   const [showTravellersModal, setShowTravellersModal] = useState(false);
   const [showBudgetModal, setShowBudgetModal] = useState(false);
 
-  // Search states for modals
-  const [destSearch, setDestSearch] = useState('');
-  const [originSearch, setOriginSearch] = useState('');
   const [budgetVal, setBudgetVal] = useState(draft.budget || '3500');
-
-  const filteredDestinations = POPULAR_DESTINATIONS.filter((p) =>
-    `${p.name} ${p.country}`.toLowerCase().includes(destSearch.toLowerCase())
-  );
-
-  const filteredOrigins = POPULAR_ORIGINS.filter((p) =>
-    `${p.name} ${p.country}`.toLowerCase().includes(originSearch.toLowerCase())
-  );
 
   const handleNext = () => {
     router.push('/preferences');
@@ -209,85 +198,25 @@ export default function CreateTripScreen() {
         }}
       />
 
-      {/* Destination Modal */}
-      <Modal visible={showDestModal} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowDestModal(false)} />
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Where are you going?</Text>
-              <Pressable onPress={() => setShowDestModal(false)}>
-                <Ionicons name="close" size={24} color={colors.navy} />
-              </Pressable>
-            </View>
-            <View style={styles.modalSearchBox}>
-              <Ionicons name="search" size={18} color={colors.textSecondary} />
-              <TextInput
-                style={styles.modalSearchInput}
-                placeholder="Search city or country..."
-                value={destSearch}
-                onChangeText={setDestSearch}
-                autoFocus
-              />
-            </View>
-            <ScrollView style={{ maxHeight: 300 }}>
-              {filteredDestinations.map((p) => (
-                <Pressable
-                  key={p.id}
-                  style={styles.cityOption}
-                  onPress={() => {
-                    draft.update({ destination: p });
-                    setShowDestModal(false);
-                  }}
-                >
-                  <Ionicons name="location-outline" size={18} color={colors.teal} />
-                  <Text style={styles.cityOptionText}>{p.name}, {p.country}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+      <LocationPickerModal
+        visible={showDestModal}
+        title="Where are you going?"
+        placeholder="Search city or country..."
+        icon="location-outline"
+        quickPicks={POPULAR_DESTINATIONS}
+        onClose={() => setShowDestModal(false)}
+        onPick={(destination) => draft.update({ destination })}
+      />
 
-      {/* Origin Modal */}
-      <Modal visible={showOriginModal} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowOriginModal(false)} />
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Where are you travelling from?</Text>
-              <Pressable onPress={() => setShowOriginModal(false)}>
-                <Ionicons name="close" size={24} color={colors.navy} />
-              </Pressable>
-            </View>
-            <View style={styles.modalSearchBox}>
-              <Ionicons name="airplane-outline" size={18} color={colors.textSecondary} />
-              <TextInput
-                style={styles.modalSearchInput}
-                placeholder="Search departure city..."
-                value={originSearch}
-                onChangeText={setOriginSearch}
-                autoFocus
-              />
-            </View>
-            <ScrollView style={{ maxHeight: 300 }}>
-              {filteredOrigins.map((p) => (
-                <Pressable
-                  key={p.id}
-                  style={styles.cityOption}
-                  onPress={() => {
-                    draft.update({ origin: p });
-                    setShowOriginModal(false);
-                  }}
-                >
-                  <Ionicons name="airplane-outline" size={18} color={colors.navy} />
-                  <Text style={styles.cityOptionText}>{p.name}, {p.country}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+      <LocationPickerModal
+        visible={showOriginModal}
+        title="Where are you travelling from?"
+        placeholder="Search departure city..."
+        icon="airplane-outline"
+        quickPicks={POPULAR_ORIGINS}
+        onClose={() => setShowOriginModal(false)}
+        onPick={(origin) => draft.update({ origin })}
+      />
 
       {/* Travellers Modal */}
       <Modal visible={showTravellersModal} transparent animationType="fade">
@@ -512,37 +441,6 @@ const styles = StyleSheet.create({
   modalTitle: {
     ...typography.heading,
     fontSize: 18,
-    color: colors.navy,
-  },
-  modalSearchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    marginBottom: spacing.md,
-  },
-  modalSearchInput: {
-    flex: 1,
-    ...typography.body,
-    fontSize: 14,
-    color: colors.navy,
-    padding: 0,
-  },
-  cityOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  cityOptionText: {
-    ...typography.body,
-    fontSize: 15,
-    fontWeight: '500',
     color: colors.navy,
   },
   stepperRow: {

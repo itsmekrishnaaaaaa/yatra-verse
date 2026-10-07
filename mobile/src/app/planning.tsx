@@ -6,45 +6,78 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { colors, radius, spacing, typography } from '../theme';
 import { useTripPlan } from '../store/tripPlan';
-import { getSampleTrip } from '../services/tripService';
+import { useTripDraft } from '../store/tripDraft';
+import { planTrip } from '../services/tripService';
+import { Button } from '../components/ui/Button';
 import { COVER } from '../mock/covers';
 
 const STEPS = [
   'Finding your destination...',
-  'Checking accommodation...',
   'Understanding your preferences...',
-  'Building your itinerary...',
+  'Picking real places with AI...',
+  'Checking accommodation...',
+  'Locating everything on the map...',
   'Optimising your budget...',
 ];
+
+// Roughly how long the AI planner takes; the last step waits for the real result.
+const STEP_MS = 5000;
 
 export default function Planning() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const setCurrent = useTripPlan((s) => s.setCurrent);
+  const destination = useTripDraft((s) => s.destination);
   const [completedStep, setCompletedStep] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const intervals: ReturnType<typeof setTimeout>[] = [];
+    let cancelled = false;
+    setError(null);
+    setCompletedStep(0);
 
-    STEPS.forEach((_, idx) => {
-      const timer = setTimeout(() => {
-        setCompletedStep(idx + 1);
-      }, (idx + 1) * 700);
-      intervals.push(timer);
-    });
+    const ticker = setInterval(() => {
+      setCompletedStep((step) => Math.min(step + 1, STEPS.length - 1));
+    }, STEP_MS);
 
-    const finishTimer = setTimeout(() => {
-      setCurrent(getSampleTrip());
-      router.replace('/trip' as never);
-    }, (STEPS.length + 1) * 700);
+    planTrip()
+      .then((trip) => {
+        if (cancelled) return;
+        setCompletedStep(STEPS.length);
+        setCurrent(trip);
+        setTimeout(() => !cancelled && router.replace('/trip' as never), 400);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Something went wrong while planning.');
+      })
+      .finally(() => clearInterval(ticker));
 
     return () => {
-      intervals.forEach(clearTimeout);
-      clearTimeout(finishTimer);
+      cancelled = true;
+      clearInterval(ticker);
     };
-  }, [router, setCurrent]);
+  }, [attempt, router, setCurrent]);
 
   const progress = Math.min(1, completedStep / STEPS.length);
+
+  if (error) {
+    return (
+      <View style={styles.container}>
+        <Image source={{ uri: COVER.splash }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <View style={styles.overlay} />
+        <View style={[styles.errorContent, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
+          <Ionicons name="cloud-offline-outline" size={44} color={colors.textInverse} />
+          <Text style={styles.title}>We couldn't plan your trip</Text>
+          <Text style={styles.errorText}>{error}</Text>
+          <View style={styles.errorActions}>
+            <Button title="Try Again" variant="teal" onPress={() => setAttempt((n) => n + 1)} />
+            <Button title="Go Back" variant="ghost" textStyle={{ color: colors.textInverse }} onPress={() => router.back()} />
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -65,7 +98,7 @@ export default function Planning() {
         </View>
 
         <Text style={styles.title}>
-          Yatra Verse is planning{'\n'}your perfect trip...
+          Yatra Verse is planning{'\n'}your trip to {destination?.name ?? 'your destination'}...
         </Text>
 
         {/* Steps checklist */}
@@ -218,6 +251,24 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: radius.pill,
     backgroundColor: colors.blue,
+  },
+  errorContent: {
+    flex: 1,
+    paddingHorizontal: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  errorText: {
+    ...typography.body,
+    color: 'rgba(255,255,255,0.8)',
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  errorActions: {
+    alignSelf: 'stretch',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
   },
   progressPercent: {
     ...typography.caption,

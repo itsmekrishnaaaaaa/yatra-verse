@@ -35,6 +35,7 @@ export type UpcomingTrip = {
   dates: string;
   budget: string;
   daysToGo: number;
+  endDate?: string; // ISO date
   travellersLabel?: string;
   imageUrl?: string;
   color?: string;

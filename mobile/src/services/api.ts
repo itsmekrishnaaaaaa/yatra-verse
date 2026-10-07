@@ -11,47 +11,102 @@ import Constants from 'expo-constants';
  */
 export function getApiBaseUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
-  if (fromEnv) return fromEnv;
-
   const expoHost = Constants.expoConfig?.hostUri ?? Constants.linkingUri;
   const ip = expoHost?.match(/(\d+\.\d+\.\d+\.\d+)/)?.[1];
+  // On a physical phone, localhost is the phone itself; use the dev machine's LAN IP instead.
+  const isLoopback = !!fromEnv && /\/\/(localhost|127\.0\.0\.1)(:|$)/.test(fromEnv);
+  if (fromEnv && !(isLoopback && Platform.OS !== 'web' && ip && !ip.startsWith('127.'))) return fromEnv;
+
   if (ip) return `http://${ip}:4000`;
 
   if (Platform.OS === 'android') return 'http://10.0.2.2:4000';
   return 'http://127.0.0.1:4000';
 }
 
-type ApiEnvelope<T> = { data: T };
-
-export async function apiGet<T>(path: string): Promise<T> {
-  return apiRequest<T>(path, { method: 'GET' }, 8000);
+/** Error with a message that is safe to show to the user. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public code: string,
+  ) {
+    super(message);
+  }
 }
 
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  return apiRequest<T>(
-    path,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
-    },
-    20000,
-  );
+type ApiEnvelope<T> = { data: T } | { error: { message: string; code: string } };
+
+let authToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+/** Called by the auth store; every request after this carries the token. */
+export function setAuthToken(token: string | null) {
+  authToken = token;
 }
 
-async function apiRequest<T>(path: string, init: RequestInit, timeoutMs: number): Promise<T> {
-  const url = `${getApiBaseUrl()}${path}`;
+/** Lets the auth store sign out when the server rejects the token. */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
+export function apiGet<T>(path: string): Promise<T> {
+  return apiRequest<T>('GET', path, undefined, 10000);
+}
+
+export function apiPost<T>(path: string, body: unknown, timeoutMs = 20000): Promise<T> {
+  return apiRequest<T>('POST', path, body, timeoutMs);
+}
+
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return apiRequest<T>('PATCH', path, body, 10000);
+}
+
+export function apiDelete(path: string): Promise<void> {
+  return apiRequest<void>('DELETE', path, undefined, 10000);
+}
+
+async function apiRequest<T>(method: string, path: string, body: unknown, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const sentToken = authToken;
 
+  let response: Response;
   try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(`API ${response.status} for ${path}`);
-    }
-    const payload = (await response.json()) as ApiEnvelope<T>;
-    return payload.data;
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(sentToken ? { Authorization: `Bearer ${sentToken}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch {
+    throw new ApiError(
+      controller.signal.aborted
+        ? 'The server took too long to respond. Please try again.'
+        : "Can't reach Yatra Verse. Check your connection and try again.",
+      0,
+      'NETWORK',
+    );
   } finally {
     clearTimeout(timer);
   }
+
+  if (response.status === 204) return undefined as T;
+
+  const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
+
+  if (!response.ok || !payload || 'error' in payload) {
+    const error = payload && 'error' in payload ? payload.error : null;
+    // Only sign out if the rejected token is still the current one.
+    if (response.status === 401 && sentToken && sentToken === authToken) onUnauthorized?.();
+    throw new ApiError(
+      error?.message ?? `Something went wrong (${response.status}). Please try again.`,
+      response.status,
+      error?.code ?? 'REQUEST_FAILED',
+    );
+  }
+  return payload.data;
 }

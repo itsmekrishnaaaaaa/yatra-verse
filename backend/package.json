@@ -15,7 +15,6 @@
     "prisma:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "db:check": "tsx scripts/catalogCheck.ts",
-    "db:import": "tsx prisma/importData.ts",
     "db:reset": "prisma migrate reset --force"
   },
   "dependencies": {

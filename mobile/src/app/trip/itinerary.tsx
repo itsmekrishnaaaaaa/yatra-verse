@@ -1,156 +1,115 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, Pressable, Linking } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-interface ItineraryNode {
-  id: string;
-  title: string;
-  subtitle: string;
-  timeMeta: string;
-  icon: IconName;
-  iconColor: string;
-  nodeBg: string;
-}
-
-const DAY1_ITEMS: ItineraryNode[] = [
-  {
-    id: 'i1',
-    title: 'Arrive at Narita Airport',
-    subtitle: 'Flight arrival & immigration',
-    timeMeta: '10:20 AM · 1h 20m',
-    icon: 'airplane',
-    iconColor: '#0284C7',
-    nodeBg: '#E0F2FE',
-  },
-  {
-    id: 'i2',
-    title: 'Check-in at Hotel',
-    subtitle: 'The Tokyo Central Hotel',
-    timeMeta: '2:00 PM · 3 nights',
-    icon: 'bed',
-    iconColor: '#0D9488',
-    nodeBg: '#CCFBF1',
-  },
-  {
-    id: 'i3',
-    title: 'Lunch at Tsujihan',
-    subtitle: 'Sushi · $25 per person',
-    timeMeta: '1:30 PM – 2:30 PM',
-    icon: 'restaurant',
-    iconColor: '#EA580C',
-    nodeBg: '#FFEDD5',
-  },
-  {
-    id: 'i4',
-    title: 'Explore Shibuya',
-    subtitle: 'Shibuya Crossing · Hachiko',
-    timeMeta: '3h',
-    icon: 'location',
-    iconColor: '#0D9488',
-    nodeBg: '#CCFBF1',
-  },
-  {
-    id: 'i5',
-    title: 'Dinner at Ichiran Ramen',
-    subtitle: 'Ramen · $15 per person',
-    timeMeta: '7:00 PM – 8:00 PM',
-    icon: 'restaurant',
-    iconColor: '#EA580C',
-    nodeBg: '#FFEDD5',
-  },
-  {
-    id: 'i6',
-    title: 'Shibuya Nightlife',
-    subtitle: 'Bars · Rooftop lounges',
-    timeMeta: '2h',
-    icon: 'wine',
-    iconColor: '#9333EA',
-    nodeBg: '#F3E8FF',
-  },
-];
+import { useCurrentTrip } from '../../features/trip/useCurrentTrip';
+import { NoTripState } from '../../features/trip/NoTripState';
+import { ITEM_META } from '../../features/trip/categoryMeta';
+import { displayTime, formatMoney, shortDate } from '../../features/trip/tripLabels';
+import type { ItineraryItem, Trip } from '../../types';
 
 export default function DayItinerary() {
+  const { trip } = useCurrentTrip();
+  if (!trip) return <NoTripState />;
+  return <Itinerary trip={trip} />;
+}
+
+function openInMaps(item: ItineraryItem) {
+  if (!item.place) return;
+  const query = encodeURIComponent(`${item.place.lat},${item.place.lng}`);
+  void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+}
+
+function Itinerary({ trip }: { trip: Trip }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [selectedDay, setSelectedDay] = useState(1);
+  const params = useLocalSearchParams<{ day?: string }>();
+  const [selectedDay, setSelectedDay] = useState(() => {
+    const requested = Number(params.day);
+    return requested >= 1 && requested <= trip.days.length ? requested : 1;
+  });
+
+  useEffect(() => {
+    const requested = Number(params.day);
+    if (requested >= 1 && requested <= trip.days.length) setSelectedDay(requested);
+  }, [params.day, trip.days.length]);
+
+  const day = trip.days[selectedDay - 1] ?? trip.days[0];
+  const currency = trip.budget.currency;
 
   return (
     <View style={styles.container}>
-      {/* Header matching Screen 9 */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Pressable onPress={() => router.replace('/trip' as never)} hitSlop={12} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={colors.navy} />
         </Pressable>
         <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>Day {selectedDay} – 12 Oct</Text>
-          <Text style={styles.headerSub}>Arrival & Shibuya</Text>
+          <Text style={styles.headerTitle}>
+            Day {day.index} – {shortDate(day.date)}
+          </Text>
+          <Text style={styles.headerSub} numberOfLines={1}>{day.summary || day.area}</Text>
         </View>
-        <View style={styles.backBtn} />
       </View>
 
-      {/* Day Pills */}
       <View style={styles.daySelectorRow}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayTabs}>
-          {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-            const isSelected = selectedDay === d;
+          {trip.days.map((d) => {
+            const isSelected = selectedDay === d.index;
             return (
               <Pressable
-                key={d}
+                key={d.id}
                 style={[styles.dayTab, isSelected && styles.dayTabActive]}
-                onPress={() => setSelectedDay(d)}
+                onPress={() => setSelectedDay(d.index)}
               >
-                <Text style={[styles.dayTabText, isSelected && styles.dayTabTextActive]}>
-                  Day {d}
-                </Text>
+                <Text style={[styles.dayTabText, isSelected && styles.dayTabTextActive]}>Day {d.index}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
       </View>
 
-      {/* Timeline items matching Screen 9 */}
-      <ScrollView
-        contentContainerStyle={styles.timelineContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {DAY1_ITEMS.map((item, idx) => {
-          const isLast = idx === DAY1_ITEMS.length - 1;
-
+      <ScrollView contentContainerStyle={styles.timelineContent} showsVerticalScrollIndicator={false}>
+        {day.items.map((item, idx) => {
+          const meta = ITEM_META[item.kind];
+          const isLast = idx === day.items.length - 1;
           return (
             <View key={item.id} style={styles.timelineRow}>
-              {/* Node Column with connecting line */}
               <View style={styles.nodeColumn}>
-                <View style={[styles.nodeCircle, { backgroundColor: item.nodeBg }]}>
-                  <Ionicons name={item.icon} size={16} color={item.iconColor} />
+                <View style={[styles.nodeCircle, { backgroundColor: meta.bg }]}>
+                  <Ionicons name={meta.icon} size={16} color={meta.color} />
                 </View>
                 {!isLast && <View style={styles.nodeLine} />}
               </View>
 
-              {/* Item Card Content */}
               <View style={styles.itemCard}>
                 <View style={styles.itemTopRow}>
                   <Text style={styles.itemTitle}>{item.title}</Text>
-                  <Text style={styles.itemTime}>{item.timeMeta}</Text>
+                  <Text style={styles.itemTime}>
+                    {displayTime(item.startTime)} – {displayTime(item.endTime)}
+                  </Text>
                 </View>
-                <Text style={styles.itemSubtitle}>{item.subtitle}</Text>
+                {item.subtitle ? <Text style={styles.itemSubtitle}>{item.subtitle}</Text> : null}
+                <View style={styles.itemMetaRow}>
+                  <Text style={styles.itemCost}>
+                    {item.estimatedCost > 0 ? formatMoney(item.estimatedCost, currency) : 'Free'}
+                  </Text>
+                  {item.place ? (
+                    <Pressable style={styles.mapLink} onPress={() => openInMaps(item)} hitSlop={6}>
+                      <Ionicons name="navigate-outline" size={13} color="#0284C7" />
+                      <Text style={styles.mapLinkText}>Maps</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
             </View>
           );
         })}
       </ScrollView>
 
-      {/* Floating Bottom Button matching Screen 9 */}
-      <View style={[styles.floatingFooter, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Pressable
-          style={styles.viewMapBtn}
-          onPress={() => router.push('/trip/map')}
-        >
+      <View style={[styles.floatingFooter, { paddingBottom: spacing.md }]}>
+        <Pressable style={styles.viewMapBtn} onPress={() => router.replace(`/trip/map?day=${day.index}` as never)}>
           <Text style={styles.viewMapText}>View on Map</Text>
         </Pressable>
       </View>
@@ -159,10 +118,7 @@ export default function DayItinerary() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -170,67 +126,24 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     backgroundColor: colors.surface,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerInfo: {
-    flex: 1,
-    marginLeft: spacing.sm,
-  },
-  headerTitle: {
-    ...typography.heading,
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  headerSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 12,
-    marginTop: 1,
-  },
+  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  headerInfo: { flex: 1, marginLeft: spacing.sm },
+  headerTitle: { ...typography.heading, fontSize: 17, fontWeight: '700', color: colors.navy },
+  headerSub: { ...typography.caption, color: colors.textSecondary, fontSize: 12, marginTop: 1 },
   daySelectorRow: {
     backgroundColor: colors.surface,
     paddingVertical: spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: '#EEF2F6',
   },
-  dayTabs: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
-  },
-  dayTab: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    backgroundColor: '#F1F5F9',
-  },
-  dayTabActive: {
-    backgroundColor: colors.navy,
-  },
-  dayTabText: {
-    ...typography.caption,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  dayTabTextActive: {
-    color: colors.textInverse,
-  },
-  timelineContent: {
-    padding: spacing.lg,
-    paddingBottom: 110,
-  },
-  timelineRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  nodeColumn: {
-    alignItems: 'center',
-    width: 34,
-  },
+  dayTabs: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  dayTab: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: '#F1F5F9' },
+  dayTabActive: { backgroundColor: colors.navy },
+  dayTabText: { ...typography.caption, fontWeight: '600', color: colors.textSecondary },
+  dayTabTextActive: { color: colors.textInverse },
+  timelineContent: { padding: spacing.lg, paddingBottom: 110 },
+  timelineRow: { flexDirection: 'row', gap: spacing.md },
+  nodeColumn: { alignItems: 'center', width: 34 },
   nodeCircle: {
     width: 34,
     height: 34,
@@ -239,12 +152,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-  nodeLine: {
-    flex: 1,
-    width: 2,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 4,
-  },
+  nodeLine: { flex: 1, width: 2, backgroundColor: '#E2E8F0', marginVertical: 4 },
   itemCard: {
     flex: 1,
     backgroundColor: colors.surface,
@@ -255,39 +163,15 @@ const styles = StyleSheet.create({
     borderColor: '#EEF2F6',
     ...shadows.card,
   },
-  itemTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-  },
-  itemTitle: {
-    ...typography.body,
-    fontWeight: '600',
-    fontSize: 14,
-    color: colors.navy,
-    flex: 1,
-  },
-  itemTime: {
-    ...typography.caption,
-    fontSize: 11,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  itemSubtitle: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 4,
-  },
-  floatingFooter: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    paddingTop: spacing.sm,
-  },
+  itemTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.xs },
+  itemTitle: { ...typography.body, fontWeight: '600', fontSize: 14, color: colors.navy, flex: 1 },
+  itemTime: { ...typography.caption, fontSize: 11, color: colors.textSecondary, fontWeight: '500' },
+  itemSubtitle: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 4 },
+  itemMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
+  itemCost: { ...typography.caption, fontSize: 12, fontWeight: '600', color: colors.navy },
+  mapLink: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  mapLinkText: { ...typography.caption, fontSize: 12, fontWeight: '600', color: '#0284C7' },
+  floatingFooter: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center', paddingTop: spacing.sm },
   viewMapBtn: {
     backgroundColor: colors.navy,
     paddingVertical: 14,
@@ -295,10 +179,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     ...shadows.card,
   },
-  viewMapText: {
-    ...typography.body,
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.textInverse,
-  },
+  viewMapText: { ...typography.body, fontSize: 15, fontWeight: '600', color: colors.textInverse },
 });

@@ -13,11 +13,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { DestinationCard } from '../../components/DestinationCard';
-import { getPopularDestinations, getUpcomingTrips } from '../../services/homeService';
-import { Destination, UpcomingTrip } from '../../types';
+import { getPopularDestinations } from '../../services/homeService';
+import { Destination } from '../../types';
+import { SignInPrompt } from '../../features/auth/SignInPrompt';
+import { isPastTrip } from '../../features/trip/tripLabels';
 import { useRouter } from 'expo-router';
 import { useTripPlan } from '../../store/tripPlan';
 import { useTripDraft } from '../../store/tripDraft';
+import { firstName, initials, useAuth } from '../../store/auth';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -36,17 +39,21 @@ const ACTIONS = [
 export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const openSample = useTripPlan((s) => s.openSample);
+  const hasCurrentTrip = useTripPlan((s) => s.current !== null);
+  const openSavedTrip = useTripPlan((s) => s.openSavedTrip);
+  const saved = useTripPlan((s) => s.saved);
+  const savedStatus = useTripPlan((s) => s.savedStatus);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const user = useAuth((s) => s.user);
+  const signedIn = useAuth((s) => s.status === 'signedIn');
   const [loading, setLoading] = useState(true);
   const [destinations, setDestinations] = useState<Destination[]>([]);
-  const [trips, setTrips] = useState<UpcomingTrip[]>([]);
+
+  const upcoming = saved.filter((trip) => !isPastTrip(trip)).slice(0, 3);
 
   useEffect(() => {
-    Promise.all([getPopularDestinations(), getUpcomingTrips()])
-      .then(([d, t]) => {
-        setDestinations(d);
-        setTrips(t);
-      })
+    getPopularDestinations()
+      .then(setDestinations)
       .finally(() => setLoading(false));
   }, []);
 
@@ -71,20 +78,24 @@ export default function Home() {
       <View style={styles.header}>
         <View>
           <Text style={styles.greeting}>{greeting()},</Text>
-          <Text style={styles.explorer}>Explorer! ☀️</Text>
+          <Text style={styles.explorer}>{firstName(user) || 'Explorer'}! ☀️</Text>
         </View>
-        <Pressable style={styles.avatarWrap} onPress={() => router.push('/profile')}>
-          <Image
-            source={{
-              uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-            }}
-            style={styles.avatar}
-          />
+        <Pressable style={styles.avatarWrap} onPress={() => router.push('/profile')} accessibilityLabel="Profile">
+          {user?.avatarUrl ? (
+            <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
+          ) : (
+            <Text style={styles.avatarInitials}>{initials(user)}</Text>
+          )}
         </Pressable>
       </View>
 
       {/* Search Input Bar */}
-      <Pressable style={styles.search} onPress={() => router.push('/create-trip')}>
+      <Pressable
+        style={styles.search}
+        onPress={() => router.push('/search')}
+        accessibilityRole="search"
+        accessibilityLabel="Search locations"
+      >
         <Ionicons name="search" size={20} color={colors.textSecondary} />
         <Text style={styles.searchText}>Where do you want to go?</Text>
       </Pressable>
@@ -97,7 +108,11 @@ export default function Home() {
             style={styles.action}
             onPress={() => {
               if (action.id === 'plan') useTripDraft.getState().reset();
-              if (action.id === 'hotels') openSample();
+              if (action.id === 'hotels' && !hasCurrentTrip) {
+                useTripDraft.getState().reset();
+                router.push('/search');
+                return;
+              }
               router.push(action.href as never);
             }}
           >
@@ -141,30 +156,54 @@ export default function Home() {
         </Pressable>
       </View>
 
-      {trips.map((t) => (
-        <Pressable
-          key={t.id}
-          style={styles.tripCard}
-          onPress={() => {
-            openSample();
-            router.push('/trip' as never);
-          }}
-        >
-          {t.imageUrl ? (
-            <Image source={{ uri: t.imageUrl }} style={styles.tripImage} contentFit="cover" />
-          ) : (
-            <View style={[styles.tripImage, { backgroundColor: t.color ?? colors.navy }]} />
-          )}
-          <View style={{ flex: 1 }}>
-            <Text style={styles.tripTitle}>{t.title ?? t.destination}</Text>
-            <Text style={styles.tripMeta}>
-              {t.dates}
-              {t.travellersLabel ? ` · ${t.travellersLabel}` : ''}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
-        </Pressable>
-      ))}
+      {!signedIn ? (
+        <View style={styles.promptWrap}>
+          <SignInPrompt
+            compact
+            title="Save trips for later"
+            message="Sign in to keep the trips you plan and see them here."
+          />
+        </View>
+      ) : savedStatus === 'loading' && saved.length === 0 ? (
+        <ActivityIndicator color={colors.navy} />
+      ) : upcoming.length === 0 ? (
+        <Text style={styles.noTrips}>No upcoming trips yet. Search a destination to plan one.</Text>
+      ) : (
+        upcoming.map((t) => (
+          <Pressable
+            key={t.id}
+            style={styles.tripCard}
+            onPress={async () => {
+              if (openingId) return;
+              setOpeningId(t.id);
+              try {
+                await openSavedTrip(t.id);
+                router.push('/trip' as never);
+              } catch {
+                router.push('/saved');
+              } finally {
+                setOpeningId(null);
+              }
+            }}
+          >
+            <View style={[styles.tripImage, styles.tripImageFallback, { backgroundColor: t.color || colors.navy }]}>
+              <Ionicons name="airplane" size={20} color="rgba(255,255,255,0.9)" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.tripTitle}>{t.title ?? `${t.destination} Trip`}</Text>
+              <Text style={styles.tripMeta}>
+                {t.dates}
+                {t.travellersLabel ? ` · ${t.travellersLabel}` : ''}
+              </Text>
+            </View>
+            {openingId === t.id ? (
+              <ActivityIndicator size="small" color={colors.navy} />
+            ) : (
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            )}
+          </Pressable>
+        ))
+      )}
     </ScrollView>
   );
 }
@@ -186,8 +225,12 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     overflow: 'hidden',
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
     ...shadows.card,
   },
+  avatarInitials: { color: colors.textInverse, fontWeight: '700', fontSize: 16 },
   avatar: {
     width: '100%',
     height: '100%',
@@ -254,6 +297,9 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   tripImage: { width: 60, height: 60, borderRadius: radius.md },
+  tripImageFallback: { alignItems: 'center', justifyContent: 'center' },
+  promptWrap: { marginHorizontal: spacing.lg },
+  noTrips: { ...typography.caption, fontSize: 13, marginHorizontal: spacing.lg },
   tripTitle: { ...typography.heading, color: colors.navy, fontSize: 15, fontWeight: '600' },
   tripMeta: { ...typography.caption, color: colors.textSecondary, marginTop: 2, fontSize: 12 },
 });

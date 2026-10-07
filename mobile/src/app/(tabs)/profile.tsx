@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
+import { initials, useAuth } from '../../store/auth';
+import { SignInPrompt } from '../../features/auth/SignInPrompt';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -21,25 +23,48 @@ const MENU_ITEMS: { id: string; label: string; icon: IconName; href?: string }[]
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const user = useAuth((s) => s.user);
+  const signOut = useAuth((s) => s.signOut);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const memberSince = user ? new Date(user.createdAt).getFullYear() : null;
+
+  const logOut = async () => {
+    setSigningOut(true);
+    await signOut();
+    setSigningOut(false);
+  };
 
   return (
     <View style={styles.container}>
       {/* Profile Header matching Screen 15 */}
       <View style={[styles.profileHeader, { paddingTop: insets.top + spacing.lg }]}>
         <View style={styles.avatarWrap}>
-          <Image
-            source={{
-              uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-            }}
-            style={styles.avatar}
-          />
+          {user?.avatarUrl ? (
+            <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
+          ) : (
+            <Text style={styles.initials}>{initials(user)}</Text>
+          )}
         </View>
-        <Text style={styles.userName}>Alex Carter</Text>
-        <Text style={styles.userSub}>Explorer since 2025</Text>
+        <Text style={styles.userName}>{user?.displayName || user?.email || 'Guest Explorer'}</Text>
+        {user?.displayName ? <Text style={styles.userSub}>{user.email}</Text> : null}
+        {memberSince ? <Text style={styles.userSub}>Explorer since {memberSince}</Text> : null}
+        {!user ? <Text style={styles.userSub}>Browsing as a guest</Text> : null}
       </View>
 
       {/* Menu List matching Screen 15 */}
       <ScrollView contentContainerStyle={styles.menuContent} showsVerticalScrollIndicator={false}>
+        {!user ? (
+          <View style={styles.promptWrap}>
+            <SignInPrompt
+              compact
+              icon="person-outline"
+              title="Create your free account"
+              message="Save trips and view them later on any device."
+            />
+          </View>
+        ) : null}
+
         <View style={styles.menuGroup}>
           {MENU_ITEMS.map((item, idx) => {
             const isLast = idx === MENU_ITEMS.length - 1;
@@ -60,6 +85,18 @@ export default function ProfileScreen() {
             );
           })}
         </View>
+
+        {user ? (
+          <Pressable
+            style={({ pressed }) => [styles.logout, pressed && { opacity: 0.8 }]}
+            onPress={logOut}
+            disabled={signingOut}
+            accessibilityRole="button"
+          >
+            <Ionicons name="log-out-outline" size={20} color={colors.danger} />
+            <Text style={styles.logoutText}>{signingOut ? 'Logging out…' : 'Log Out'}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -80,7 +117,32 @@ const styles = StyleSheet.create({
     borderRadius: 40,
     overflow: 'hidden',
     marginBottom: spacing.sm,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
     ...shadows.card,
+  },
+  initials: {
+    color: colors.textInverse,
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  logout: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    paddingVertical: 14,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+  },
+  logoutText: {
+    ...typography.body,
+    fontWeight: '600',
+    color: colors.danger,
   },
   avatar: {
     width: '100%',
@@ -100,6 +162,9 @@ const styles = StyleSheet.create({
   },
   menuContent: {
     padding: spacing.lg,
+  },
+  promptWrap: {
+    marginBottom: spacing.lg,
   },
   menuGroup: {
     backgroundColor: colors.surface,

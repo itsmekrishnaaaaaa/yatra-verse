@@ -13,6 +13,7 @@ import type { ComponentProps } from 'react';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 import { Button } from '../components/ui/Button';
 import { useTripDraft } from '../store/tripDraft';
+import type { InterestLevel } from '../types';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -62,9 +63,13 @@ export default function PreferencesScreen() {
   };
 
   const handleNext = () => {
-    // update store
+    const interests: Record<string, InterestLevel> = {};
+    for (const id of selectedCats) interests[id] = 'must';
     draft.update({
+      interests,
       travelStyles: [travelStyle.toLowerCase()],
+      ...(selectedCats.includes('transport') ? { transport: 'public' } : {}),
+      ...(selectedCats.includes('walking') ? { activityLevel: 'active' } : {}),
     });
     router.push('/planning');
   };

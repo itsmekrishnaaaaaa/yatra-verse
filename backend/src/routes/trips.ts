@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { asyncHandler } from '../utils/asyncHandler';
 import { HttpError } from '../middleware/errorHandler';
@@ -9,7 +10,9 @@ import {
   deleteTrip,
   getTrip,
   listTrips,
+  planAndStoreDraft,
   replanTrip,
+  saveDraft,
   setTripStatus,
 } from '../services/tripRepository';
 
@@ -48,6 +51,33 @@ const tripInputSchema = z.object({
   }),
 });
 
+const placeRefSchema = z.object({
+  placeId: z.string().min(1).max(300).optional(),
+  name: z.string().trim().min(1).max(120),
+  country: z.string().trim().min(1).max(120),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+
+const aiTripInputSchema = tripInputSchema
+  .omit({ destinationId: true, originId: true, chosenHotelId: true, appliedOptions: true })
+  .extend({ destination: placeRefSchema, origin: placeRefSchema });
+
+const saveDraftSchema = z.object({ draftId: z.string().uuid() });
+
+// Each plan is a Gemini call plus several Places lookups, so cap guest usage.
+const planLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: { message: "You've planned a lot of trips this hour. Please try again later.", code: 'RATE_LIMITED' },
+    });
+  },
+});
+
 const listQuerySchema = z.object({
   when: z.enum(['upcoming', 'past']).optional(),
   status: z.enum(['planned', 'saved']).optional(),
@@ -69,7 +99,22 @@ function idParam(value: string | string[] | undefined): string {
   return id;
 }
 
-// Preview only: plans a trip without storing it, so guests can try the planner.
+// AI plan for any destination. Open to guests; the plan is kept as a draft for
+// a day and saved to an account with POST / { draftId }.
+tripsRouter.post(
+  '/plan',
+  planLimiter,
+  asyncHandler(async (req, res) => {
+    const parsed = aiTripInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new HttpError(400, `Invalid trip request: ${issue?.path.join('.')} ${issue?.message}`, 'INVALID_TRIP');
+    }
+    res.json({ data: await planAndStoreDraft(parsed.data) });
+  }),
+);
+
+// Preview only, from the seeded catalog: plans a trip without storing it.
 tripsRouter.post(
   '/generate',
   asyncHandler(async (req, res) => {
@@ -95,10 +140,16 @@ tripsRouter.get(
   }),
 );
 
+// Saves an AI draft ({ draftId }) or plans and saves a catalog trip.
 tripsRouter.post(
   '/',
   asyncHandler(async (req, res) => {
-    res.status(201).json({ data: await createTrip(currentUserId(res), parseInput(req.body)) });
+    const userId = currentUserId(res);
+    const draft = saveDraftSchema.safeParse(req.body);
+    const trip = draft.success
+      ? await saveDraft(userId, draft.data.draftId)
+      : await createTrip(userId, parseInput(req.body));
+    res.status(201).json({ data: trip });
   }),
 );
 

@@ -5,13 +5,23 @@ import { useRouter } from 'expo-router';
 import { colors, spacing, typography } from '../theme';
 import { MOCK_IMAGES } from '../mock/data';
 import { LogoMark } from '../components/LogoMark';
+import { useAuth } from '../store/auth';
 
 export default function Splash() {
   const router = useRouter();
 
   useEffect(() => {
-    const timer = setTimeout(() => router.replace('/onboarding'), 2200);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    const minDisplay = new Promise((resolve) => setTimeout(resolve, 1800));
+
+    Promise.all([useAuth.getState().hydrate(), minDisplay]).then(() => {
+      if (cancelled) return;
+      // Accounts are optional: guests browse and plan, and sign in only to save trips.
+      router.replace(useAuth.getState().hasOnboarded ? '/home' : '/onboarding');
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   return (

@@ -6,11 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing, typography } from '../theme';
 import { Button } from '../components/ui/Button';
 import { MOCK_IMAGES } from '../mock/data';
+import { useAuth } from '../store/auth';
 
 export default function Onboarding() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const finish = () => router.replace('/home');
+  const finish = () => {
+    void useAuth.getState().completeOnboarding();
+    router.replace('/home');
+  };
 
   return (
     <View style={styles.container}>

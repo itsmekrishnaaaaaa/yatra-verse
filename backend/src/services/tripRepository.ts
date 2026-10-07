@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { HttpError } from '../middleware/errorHandler';
 import { generateTrip, type GenerateTripInput } from './tripPlanner';
+import { cityIdFor, planTripWithAi, type AiTripInput, type PlaceRef } from './aiTripPlanner';
 import type { Trip, TripStatus, UpcomingTrip } from '../../../shared/types';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -21,15 +22,21 @@ function money(amount: number, currency: string): string {
   return `${Math.round(amount).toLocaleString('en-AU')} ${currency}`;
 }
 
+type CityRefs = {
+  originCityId: string;
+  /** Only catalog hotels have rows; AI-suggested hotels live in the snapshot. */
+  chosenHotelId: string | null;
+};
+
 /** Writes the plan to the normalised tables and the JSON snapshot. */
-function toCreateData(trip: Trip, input: GenerateTripInput, userId: string): Prisma.TripCreateInput {
+function toCreateData(trip: Trip, refs: CityRefs, userId: string): Prisma.TripCreateInput {
   const snapshot = JSON.parse(JSON.stringify(trip)) as Prisma.InputJsonValue;
 
   return {
     id: trip.id,
     user: { connect: { id: userId } },
     destination: { connect: { id: trip.destinationId } },
-    origin: { connect: { id: input.originId } },
+    origin: { connect: { id: refs.originCityId } },
     destinationName: trip.destinationName,
     originName: trip.originName,
     startDate: utcDate(trip.startDate),
@@ -41,7 +48,7 @@ function toCreateData(trip: Trip, input: GenerateTripInput, userId: string): Pri
     status: trip.status,
     coverColor: trip.coverColor,
     createdAt: new Date(trip.createdAt),
-    ...(trip.accommodation ? { chosenHotel: { connect: { id: trip.accommodation.id } } } : {}),
+    ...(refs.chosenHotelId ? { chosenHotel: { connect: { id: refs.chosenHotelId } } } : {}),
     plan: snapshot,
     preferences: {
       create: {
@@ -90,14 +97,90 @@ function toCreateData(trip: Trip, input: GenerateTripInput, userId: string): Pri
   };
 }
 
+function catalogRefs(trip: Trip, input: GenerateTripInput): CityRefs {
+  return { originCityId: input.originId, chosenHotelId: trip.accommodation?.id ?? null };
+}
+
 export async function createTrip(userId: string, input: GenerateTripInput): Promise<Trip> {
   const trip = await generateTrip(input);
-  await prisma.trip.create({ data: toCreateData(trip, input, userId) });
+  await prisma.trip.create({ data: toCreateData(trip, catalogRefs(trip, input), userId) });
   return trip;
 }
 
 function notFound(id: string): HttpError {
   return new HttpError(404, `Trip "${id}" was not found`, 'TRIP_NOT_FOUND');
+}
+
+// --- AI plan drafts ---------------------------------------------------------
+// A generated plan is kept server-side for a day so that saving stores exactly
+// what the traveller saw, without trusting a plan sent back from the client.
+
+const DRAFT_PROVIDER = 'trip-draft';
+const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
+type Draft = { trip: Trip; input: AiTripInput; region: string };
+
+export async function planAndStoreDraft(input: AiTripInput): Promise<Trip> {
+  const { trip, region } = await planTripWithAi(input);
+  const draft: Draft = { trip, input, region };
+  await prisma.tripApiCache.create({
+    data: {
+      provider: DRAFT_PROVIDER,
+      cacheKey: trip.id,
+      payload: JSON.parse(JSON.stringify(draft)) as Prisma.InputJsonValue,
+      expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
+    },
+  });
+  return trip;
+}
+
+function cityData(place: PlaceRef, region: string, coverColor: string) {
+  return {
+    name: place.name,
+    country: place.country,
+    region,
+    lat: place.lat,
+    lng: place.lng,
+    coverColor,
+    source: 'google' as const,
+  };
+}
+
+/** Saves a generated plan to the user's account. Saving twice is a no-op. */
+export async function saveDraft(userId: string, draftId: string): Promise<Trip> {
+  const existing = await prisma.trip.findUnique({ where: { id: draftId }, select: { userId: true } });
+  if (existing) {
+    if (existing.userId !== userId) throw notFound(draftId);
+    return getTrip(userId, draftId);
+  }
+
+  const row = await prisma.tripApiCache.findUnique({
+    where: { provider_cacheKey: { provider: DRAFT_PROVIDER, cacheKey: draftId } },
+  });
+  if (!row || row.expiresAt < new Date()) {
+    throw new HttpError(410, 'This plan has expired. Please plan the trip again to save it.', 'PLAN_EXPIRED');
+  }
+
+  const { trip: planned, input, region } = row.payload as unknown as Draft;
+  const trip: Trip = { ...planned, status: 'saved' };
+  const originCityId = cityIdFor(input.origin);
+  const destination = cityData(input.destination, region, trip.coverColor);
+  const origin = cityData(input.origin, 'Global', '#123B63');
+
+  await prisma.$transaction([
+    prisma.city.upsert({
+      where: { id: trip.destinationId },
+      create: { id: trip.destinationId, ...destination },
+      update: {},
+    }),
+    prisma.city.upsert({
+      where: { id: originCityId },
+      create: { id: originCityId, ...origin },
+      update: {},
+    }),
+    prisma.trip.create({ data: toCreateData(trip, { originCityId, chosenHotelId: null }, userId) }),
+  ]);
+  return trip;
 }
 
 function snapshotToTrip(row: { id: string; status: string; createdAt: Date; plan: Prisma.JsonValue }): Trip {
@@ -149,6 +232,7 @@ export async function listTrips(userId: string, filter: TripListFilter = {}): Pr
       dates: formatRange(row.startDate, row.endDate),
       budget: money(row.totalBudget, row.currency),
       daysToGo: Math.max(0, Math.ceil((row.startDate.getTime() - today.getTime()) / DAY_MS)),
+      endDate: row.endDate.toISOString().slice(0, 10),
       travellersLabel: `${travellers} ${travellers === 1 ? 'traveller' : 'travellers'}`,
       color: row.coverColor,
     };
@@ -178,9 +262,12 @@ export async function setTripStatus(userId: string, id: string, status: TripStat
 export async function replanTrip(userId: string, id: string, input: GenerateTripInput): Promise<Trip> {
   const existing = await prisma.trip.findFirst({
     where: { id, userId },
-    select: { status: true, createdAt: true },
+    select: { status: true, createdAt: true, destinationCityId: true },
   });
   if (!existing) throw notFound(id);
+  if (existing.destinationCityId.startsWith('g_')) {
+    throw new HttpError(400, 'AI-planned trips cannot be re-planned yet. Plan a new trip instead.', 'REPLAN_UNSUPPORTED');
+  }
 
   const generated = await generateTrip(input);
   const trip: Trip = {
@@ -192,7 +279,7 @@ export async function replanTrip(userId: string, id: string, input: GenerateTrip
 
   await prisma.$transaction([
     prisma.trip.delete({ where: { id } }),
-    prisma.trip.create({ data: toCreateData(trip, input, userId) }),
+    prisma.trip.create({ data: toCreateData(trip, catalogRefs(trip, input), userId) }),
   ]);
   return trip;
 }

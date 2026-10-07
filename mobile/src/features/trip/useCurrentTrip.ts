@@ -1,14 +1,7 @@
-import { useRouter } from 'expo-router';
 import { useTripPlan } from '../../store/tripPlan';
-import { sampleTrip } from '../../mock/trip';
 
+/** The trip being viewed, or null when none is open (e.g. after a web refresh). */
 export function useCurrentTrip() {
-  const router = useRouter();
-  const current = useTripPlan((s) => s.current);
-  const trip = current ?? sampleTrip;
-
-  return {
-    trip,
-    goHome: () => router.replace('/home' as never),
-  };
+  const trip = useTripPlan((s) => s.current);
+  return { trip };
 }

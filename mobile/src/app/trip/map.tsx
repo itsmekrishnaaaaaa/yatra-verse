@@ -1,110 +1,128 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, Linking, ScrollView, Platform } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
-import { COVER } from '../../mock/covers';
+import { useCurrentTrip } from '../../features/trip/useCurrentTrip';
+import { NoTripState } from '../../features/trip/NoTripState';
+import { ITEM_META } from '../../features/trip/categoryMeta';
+import { TripMapCanvas } from '../../features/trip/TripMapCanvas';
+import type { MapStop } from '../../features/trip/mapTypes';
+import { displayTime, formatMoney } from '../../features/trip/tripLabels';
+import type { Trip } from '../../types';
 
-const TABS = ['Map', 'Itinerary', 'Details'];
+const CARD_SPACE = 120;
 
 export default function MapViewScreen() {
+  const { trip } = useCurrentTrip();
+  if (!trip) return <NoTripState />;
+  return <TripMap trip={trip} />;
+}
+
+function directions(lat: number, lng: number) {
+  const url =
+    Platform.OS === 'ios'
+      ? `http://maps.apple.com/?daddr=${lat},${lng}`
+      : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  void Linking.openURL(url);
+}
+
+function TripMap({ trip }: { trip: Trip }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [activeTab, setActiveTab] = useState('Map');
-  const [selectedPin, setSelectedPin] = useState(1);
+  const params = useLocalSearchParams<{ day?: string }>();
+  const initialDay = Number(params.day);
+  const [dayIndex, setDayIndex] = useState(
+    initialDay >= 1 && initialDay <= trip.days.length ? initialDay : 1,
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const day = trip.days[dayIndex - 1] ?? trip.days[0];
+  const stops = useMemo(() => day.items.filter((item): item is MapStop => !!item.place), [day]);
+  const hotel = useMemo(
+    () => (trip.accommodation ? { name: trip.accommodation.name, lat: trip.accommodation.lat, lng: trip.accommodation.lng } : null),
+    [trip.accommodation],
+  );
+  const selected = stops.find((s) => s.id === selectedId) ?? stops[0];
+  const bottomInset = insets.bottom + spacing.md + CARD_SPACE;
 
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Pressable onPress={() => router.replace('/trip/itinerary')} hitSlop={12} style={styles.iconBtn}>
+        <Pressable
+          onPress={() => router.replace(`/trip/itinerary?day=${day.index}` as never)}
+          hitSlop={12}
+          style={styles.iconBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={colors.navy} />
         </Pressable>
-        <Text style={styles.headerTitle}>Day 1 – Tokyo</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          Day {day.index} – {day.area || trip.destinationName}
+        </Text>
         <View style={styles.iconBtn} />
       </View>
 
-      {/* Segmented Control matching Screen 10 */}
       <View style={styles.tabBar}>
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab;
-          return (
-            <Pressable
-              key={tab}
-              style={[styles.tabBtn, isActive && styles.tabBtnActive]}
-              onPress={() => {
-                if (tab === 'Itinerary') router.replace('/trip/itinerary');
-                else if (tab === 'Details') router.replace('/trip' as never);
-                else setActiveTab(tab);
-              }}
-            >
-              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{tab}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* Map Surface */}
-      <View style={styles.mapArea}>
-        {/* Map stylized texture */}
-        <View style={styles.mapBg}>
-          <View style={styles.waterway} />
-          <View style={styles.roadMain} />
-          <View style={styles.roadCross} />
-
-          {/* Hotel marker */}
-          <View style={[styles.pin, styles.hotelPin, { top: '24%', left: '42%' }]}>
-            <Ionicons name="bed" size={14} color={colors.textInverse} />
-          </View>
-
-          {/* Pins 1, 2, 3, 4 */}
-          {[
-            { num: 1, top: '38%', left: '26%' },
-            { num: 2, top: '48%', left: '52%' },
-            { num: 3, top: '56%', left: '68%' },
-            { num: 4, top: '70%', left: '38%' },
-          ].map((p) => {
-            const isSel = selectedPin === p.num;
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayTabs}>
+          {trip.days.map((d) => {
+            const isActive = d.index === day.index;
             return (
               <Pressable
-                key={p.num}
-                style={[
-                  styles.pin,
-                  { top: p.top as `${number}%`, left: p.left as `${number}%` },
-                  isSel ? styles.pinSelected : styles.pinRegular,
-                ]}
-                onPress={() => setSelectedPin(p.num)}
+                key={d.id}
+                style={[styles.tabBtn, isActive && styles.tabBtnActive]}
+                onPress={() => {
+                  setDayIndex(d.index);
+                  setSelectedId(null);
+                }}
               >
-                <Text style={styles.pinText}>{p.num}</Text>
+                <Text style={[styles.tabText, isActive && styles.tabTextActive]}>Day {d.index}</Text>
               </Pressable>
             );
           })}
+        </ScrollView>
+      </View>
 
-          <View style={styles.routeTrace} />
-        </View>
+      <View style={styles.mapArea}>
+        <TripMapCanvas
+          stops={stops}
+          hotel={hotel}
+          selectedId={selected?.id ?? null}
+          onSelect={setSelectedId}
+          bottomInset={bottomInset}
+        />
 
-        {/* Floating POI Detail Card matching Screen 10 */}
-        <View style={[styles.cardWrap, { bottom: insets.bottom + spacing.md }]}>
-          <View style={styles.poiCard}>
-            <Image
-              source={{
-                uri: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=400&q=80',
-              }}
-              style={styles.poiThumb}
-              contentFit="cover"
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.poiName}>Meiji Shrine</Text>
-              <Text style={styles.poiTime}>8:30 AM – 10:00 AM</Text>
-              <Text style={styles.poiMeta}>$0 · 30 min from hotel</Text>
-            </View>
-            <Pressable style={styles.directBtn}>
-              <Text style={styles.directBtnText}>Directions</Text>
-            </Pressable>
+        {stops.length === 0 ? (
+          <View style={styles.emptyWrap} pointerEvents="none">
+            <Text style={styles.emptyText}>No mapped stops for this day.</Text>
           </View>
-        </View>
+        ) : null}
+
+        {selected ? (
+          <View style={[styles.cardWrap, { bottom: insets.bottom + spacing.md }]}>
+            <View style={styles.poiCard}>
+              <View style={[styles.poiThumb, { backgroundColor: ITEM_META[selected.kind].bg }]}>
+                <Ionicons name={ITEM_META[selected.kind].icon} size={24} color={ITEM_META[selected.kind].color} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.poiName} numberOfLines={1}>
+                  {stops.indexOf(selected) + 1}. {selected.title}
+                </Text>
+                <Text style={styles.poiTime}>
+                  {displayTime(selected.startTime)} – {displayTime(selected.endTime)}
+                </Text>
+                <Text style={styles.poiMeta} numberOfLines={1}>
+                  {selected.estimatedCost > 0 ? formatMoney(selected.estimatedCost, trip.budget.currency) : 'Free'}
+                  {' · '}
+                  {selected.place.name}
+                </Text>
+              </View>
+              <Pressable style={styles.directBtn} onPress={() => directions(selected.place.lat, selected.place.lng)}>
+                <Text style={styles.directBtnText}>Directions</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -120,123 +138,23 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     backgroundColor: colors.surface,
   },
-  headerTitle: {
-    ...typography.heading,
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  headerTitle: { ...typography.heading, fontSize: 17, fontWeight: '700', color: colors.navy, flex: 1, textAlign: 'center' },
+  iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   tabBar: {
-    flexDirection: 'row',
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
-    gap: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: '#EEF2F6',
   },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-  },
-  tabBtnActive: {
-    backgroundColor: colors.navy,
-  },
-  tabText: {
-    ...typography.caption,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    fontSize: 13,
-  },
-  tabTextActive: {
-    color: colors.textInverse,
-  },
-  mapArea: {
-    flex: 1,
-    position: 'relative',
-    backgroundColor: '#E2EAF4',
-  },
-  mapBg: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: '#E1E9F4',
-    overflow: 'hidden',
-  },
-  waterway: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    right: '12%',
-    width: 60,
-    backgroundColor: '#C5DCF4',
-    transform: [{ rotate: '15deg' }],
-  },
-  roadMain: {
-    position: 'absolute',
-    top: '46%',
-    left: 0,
-    right: 0,
-    height: 12,
-    backgroundColor: '#FFFFFF',
-    transform: [{ rotate: '-6deg' }],
-  },
-  roadCross: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: '42%',
-    width: 10,
-    backgroundColor: '#FFFFFF',
-    transform: [{ rotate: '12deg' }],
-  },
-  pin: {
-    position: 'absolute',
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.card,
-  },
-  pinRegular: {
-    backgroundColor: '#0284C7',
-  },
-  pinSelected: {
-    backgroundColor: '#0F1E36',
-    transform: [{ scale: 1.2 }],
-  },
-  hotelPin: {
-    backgroundColor: '#EF4444',
-  },
-  pinText: {
-    color: colors.textInverse,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  routeTrace: {
-    position: 'absolute',
-    top: '38%',
-    left: '26%',
-    width: 170,
-    height: 120,
-    borderWidth: 2.5,
-    borderColor: 'rgba(2, 132, 199, 0.45)',
-    borderStyle: 'dashed',
-    borderRadius: 60,
-  },
-  cardWrap: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-  },
+  dayTabs: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  tabBtn: { paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: '#F1F5F9' },
+  tabBtnActive: { backgroundColor: colors.navy },
+  tabText: { ...typography.caption, fontWeight: '600', color: colors.textSecondary, fontSize: 13 },
+  tabTextActive: { color: colors.textInverse },
+  mapArea: { flex: 1, position: 'relative', backgroundColor: '#E2EAF4', overflow: 'hidden' },
+  emptyWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { ...typography.body, color: colors.textSecondary },
+  cardWrap: { position: 'absolute', left: spacing.lg, right: spacing.lg },
   poiCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -248,40 +166,10 @@ const styles = StyleSheet.create({
     borderColor: '#EEF2F6',
     ...shadows.card,
   },
-  poiThumb: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.md,
-  },
-  poiName: {
-    ...typography.body,
-    fontWeight: '700',
-    color: colors.navy,
-    fontSize: 14,
-  },
-  poiTime: {
-    ...typography.caption,
-    color: '#0284C7',
-    fontWeight: '600',
-    fontSize: 11,
-    marginTop: 2,
-  },
-  poiMeta: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 11,
-    marginTop: 1,
-  },
-  directBtn: {
-    backgroundColor: colors.navy,
-    paddingVertical: 9,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-  },
-  directBtnText: {
-    ...typography.caption,
-    color: colors.textInverse,
-    fontWeight: '600',
-    fontSize: 12,
-  },
+  poiThumb: { width: 56, height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  poiName: { ...typography.body, fontWeight: '700', color: colors.navy, fontSize: 14 },
+  poiTime: { ...typography.caption, color: '#0284C7', fontWeight: '600', fontSize: 11, marginTop: 2 },
+  poiMeta: { ...typography.caption, color: colors.textSecondary, fontSize: 11, marginTop: 1 },
+  directBtn: { backgroundColor: colors.navy, paddingVertical: 9, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  directBtnText: { ...typography.caption, color: colors.textInverse, fontWeight: '600', fontSize: 12 },
 });

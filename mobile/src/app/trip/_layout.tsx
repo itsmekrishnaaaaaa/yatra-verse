@@ -12,5 +12,7 @@ export default function TripLayout() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1 },
+  // Capped width keeps the trip screens readable on desktop web and stops
+  // rows from overflowing the window.
+  wrap: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center', overflow: 'hidden' },
 });
