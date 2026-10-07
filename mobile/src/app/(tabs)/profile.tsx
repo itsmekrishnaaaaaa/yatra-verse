@@ -7,17 +7,14 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { initials, useAuth } from '../../store/auth';
+import { useTripDraft } from '../../store/tripDraft';
 import { SignInPrompt } from '../../features/auth/SignInPrompt';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const MENU_ITEMS: { id: string; label: string; icon: IconName; href?: string }[] = [
+const MENU_ITEMS: { id: string; label: string; icon: IconName; href: string; resetDraft?: boolean }[] = [
   { id: 'trips', label: 'My Trips', icon: 'briefcase-outline', href: '/saved' },
-  { id: 'places', label: 'Saved Places', icon: 'bookmark-outline', href: '/saved' },
-  { id: 'budget', label: 'Budget & Preferences', icon: 'wallet-outline', href: '/preferences' },
-  { id: 'notifs', label: 'Notifications', icon: 'notifications-outline', href: '/notifications' },
-  { id: 'settings', label: 'Settings', icon: 'settings-outline' },
-  { id: 'help', label: 'Help & Support', icon: 'help-circle-outline' },
+  { id: 'plan', label: 'Plan a New Trip', icon: 'map-outline', href: '/search', resetDraft: true },
 ];
 
 export default function ProfileScreen() {
@@ -73,8 +70,10 @@ export default function ProfileScreen() {
                 key={item.id}
                 style={[styles.menuRow, !isLast && styles.menuRowBorder]}
                 onPress={() => {
-                  if (item.href) router.push(item.href as never);
+                  if (item.resetDraft) useTripDraft.getState().reset();
+                  router.push(item.href as never);
                 }}
+                accessibilityRole="button"
               >
                 <View style={styles.iconWrap}>
                   <Ionicons name={item.icon} size={20} color={colors.navy} />

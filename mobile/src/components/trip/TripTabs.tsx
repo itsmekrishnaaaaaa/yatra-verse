@@ -20,8 +20,6 @@ export function TripTabs() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  if (pathname.includes('/edit')) return null;
-
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       {TABS.map((tab) => {

@@ -28,7 +28,6 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="home" options={tab('Home', 'home-outline')} />
-      <Tabs.Screen name="explore" options={tab('Explore', 'compass-outline')} />
       <Tabs.Screen name="saved" options={tab('Saved', 'bookmark-outline')} />
       <Tabs.Screen name="profile" options={tab('Profile', 'person-outline')} />
     </Tabs>

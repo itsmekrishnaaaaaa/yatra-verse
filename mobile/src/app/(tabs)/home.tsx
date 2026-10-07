@@ -20,6 +20,7 @@ import { isPastTrip } from '../../features/trip/tripLabels';
 import { useRouter } from 'expo-router';
 import { useTripPlan } from '../../store/tripPlan';
 import { useTripDraft } from '../../store/tripDraft';
+import { resolveCity } from '../../services/locationService';
 import { firstName, initials, useAuth } from '../../store/auth';
 
 function greeting() {
@@ -33,7 +34,6 @@ const ACTIONS = [
   { id: 'plan', label: 'Plan Trip', icon: 'map-outline' as const, color: '#2563EB', bg: '#EFF6FF', href: '/create-trip' },
   { id: 'saved', label: 'Saved Trips', icon: 'bookmark-outline' as const, color: '#7C3AED', bg: '#F5F3FF', href: '/saved' },
   { id: 'hotels', label: 'Hotels', icon: 'bed-outline' as const, color: '#059669', bg: '#ECFDF5', href: '/trip/hotels' },
-  { id: 'flights', label: 'Flights', icon: 'airplane-outline' as const, color: '#E11D48', bg: '#FFF1F2', href: '/flights' },
 ];
 
 export default function Home() {
@@ -46,24 +46,32 @@ export default function Home() {
   const [openingId, setOpeningId] = useState<string | null>(null);
   const user = useAuth((s) => s.user);
   const signedIn = useAuth((s) => s.status === 'signedIn');
-  const [loading, setLoading] = useState(true);
   const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [startingId, setStartingId] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
 
   const upcoming = saved.filter((trip) => !isPastTrip(trip)).slice(0, 3);
 
   useEffect(() => {
-    getPopularDestinations()
-      .then(setDestinations)
-      .finally(() => setLoading(false));
+    getPopularDestinations().then(setDestinations);
   }, []);
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.navy} />
-      </View>
-    );
-  }
+  const planDestination = async (item: Destination) => {
+    if (startingId) return;
+    setStartingId(item.id);
+    setStartError(null);
+    try {
+      const destination = await resolveCity({ placeId: item.id, name: item.name, region: item.country });
+      const draft = useTripDraft.getState();
+      draft.reset();
+      draft.update({ destination });
+      router.push('/create-trip');
+    } catch {
+      setStartError(`Couldn't open ${item.name}. Please try again.`);
+    } finally {
+      setStartingId(null);
+    }
+  };
 
   return (
     <ScrollView
@@ -100,7 +108,6 @@ export default function Home() {
         <Text style={styles.searchText}>Where do you want to go?</Text>
       </Pressable>
 
-      {/* 4 Quick Actions */}
       <View style={styles.actions}>
         {ACTIONS.map((action) => (
           <Pressable
@@ -127,10 +134,9 @@ export default function Home() {
       {/* Popular Destinations */}
       <View style={styles.sectionRow}>
         <Text style={styles.section}>Popular Destinations</Text>
-        <Pressable onPress={() => router.push('/explore')}>
-          <Text style={styles.seeAll}>See all</Text>
-        </Pressable>
+        {startingId ? <ActivityIndicator size="small" color={colors.navy} /> : null}
       </View>
+      {startError ? <Text style={styles.startError}>{startError}</Text> : null}
 
       <FlatList
         data={destinations}
@@ -143,7 +149,7 @@ export default function Home() {
             item={item}
             width={140}
             height={190}
-            onPress={() => router.push(`/destination/${item.id}` as never)}
+            onPress={() => planDestination(item)}
           />
         )}
       />
@@ -210,7 +216,6 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -252,7 +257,7 @@ const styles = StyleSheet.create({
   searchText: { ...typography.body, color: colors.textSecondary, fontSize: 14 },
   actions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
     paddingHorizontal: spacing.lg,
     marginTop: spacing.xs,
   },
@@ -300,6 +305,7 @@ const styles = StyleSheet.create({
   tripImageFallback: { alignItems: 'center', justifyContent: 'center' },
   promptWrap: { marginHorizontal: spacing.lg },
   noTrips: { ...typography.caption, fontSize: 13, marginHorizontal: spacing.lg },
+  startError: { ...typography.caption, color: colors.danger, marginHorizontal: spacing.lg, marginBottom: spacing.sm },
   tripTitle: { ...typography.heading, color: colors.navy, fontSize: 15, fontWeight: '600' },
   tripMeta: { ...typography.caption, color: colors.textSecondary, marginTop: 2, fontSize: 12 },
 });
