@@ -20,6 +20,7 @@ const schema = z.object({
   AI_API_KEY: z.string().optional(),
   AI_BASE_URL: z.string().optional(),
   AI_MODEL: z.string().optional(),
+  AI_FALLBACK_MODEL: z.string().optional(),
 
   API_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(86400),
 
@@ -60,6 +61,7 @@ export const env = {
     apiKey: raw.AI_API_KEY,
     baseUrl: raw.AI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
     model: raw.AI_MODEL ?? 'gemini-3.8-flash',
+    fallbackModel: raw.AI_FALLBACK_MODEL ?? 'gemini-flash-lite-latest',
   },
   integrations: {
     googlePlaces: Boolean(raw.GOOGLE_MAPS_API_KEY),
