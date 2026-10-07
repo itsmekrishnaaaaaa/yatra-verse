@@ -40,7 +40,7 @@ export function stopsPerDay(preferences: PreferenceSnapshot): number {
 export function scorePoi(poi: Poi, preferences: PreferenceSnapshot): number {
   const interestScore = poi.interests.reduce((sum, interest) => {
     const level = preferences.interests[interest];
-    return sum + (level ? INTEREST_WEIGHT[level] ?? 0 : 0);
+    return sum + (level ? (INTEREST_WEIGHT[level] ?? 0) : 0);
   }, 0);
 
   // A place matching nothing the traveller asked for is filler.

@@ -64,7 +64,9 @@ function Breakdown({ trip }: { trip: Trip }) {
                   <Text style={styles.catPct}>{Math.round(share * 100)}%</Text>
                 </View>
                 <View style={styles.barTrack}>
-                  <View style={[styles.barFill, { width: `${Math.min(100, share * 100)}%`, backgroundColor: meta.color }]} />
+                  <View
+                    style={[styles.barFill, { width: `${Math.min(100, share * 100)}%`, backgroundColor: meta.color }]}
+                  />
                 </View>
               </View>
             );
@@ -113,7 +115,13 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 110 },
   topCard: { alignItems: 'center', marginBottom: spacing.lg },
   topAmount: { ...typography.title, fontSize: 28, fontWeight: '700', color: colors.navy },
-  topLabel: { ...typography.caption, color: colors.textSecondary, fontSize: 13, marginTop: 2, marginBottom: spacing.lg },
+  topLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontSize: 13,
+    marginTop: 2,
+    marginBottom: spacing.lg,
+  },
   donutRing: {
     width: 140,
     height: 140,
@@ -131,7 +139,13 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textTransform: 'uppercase',
   },
-  statusText: { ...typography.caption, color: colors.teal, fontWeight: '600', marginTop: spacing.md, textAlign: 'center' },
+  statusText: {
+    ...typography.caption,
+    color: colors.teal,
+    fontWeight: '600',
+    marginTop: spacing.md,
+    textAlign: 'center',
+  },
   rowsList: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
@@ -153,7 +167,14 @@ const styles = StyleSheet.create({
   },
   catName: { ...typography.body, fontSize: 14, color: colors.navy, fontWeight: '500', flex: 1 },
   catAmount: { ...typography.body, fontSize: 14, fontWeight: '700', color: colors.navy, marginRight: spacing.md },
-  catPct: { ...typography.caption, fontSize: 12, color: colors.textSecondary, fontWeight: '500', width: 36, textAlign: 'right' },
+  catPct: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '500',
+    width: 36,
+    textAlign: 'right',
+  },
   barTrack: { height: 6, borderRadius: 3, backgroundColor: '#F1F5F9', overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3 },
   sectionTitle: {

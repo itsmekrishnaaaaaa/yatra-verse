@@ -24,19 +24,14 @@ export type EffectivePreferences = {
 
 const ACTIVITY_REDUCTION_SHARE = 0.35; // how much of the activity spend we drop
 
-export function resolveEffective(
-  prefs: PreferenceSnapshot,
-  applied: BudgetOptionId[],
-): EffectivePreferences {
+export function resolveEffective(prefs: PreferenceSnapshot, applied: BudgetOptionId[]): EffectivePreferences {
   const has = (id: BudgetOptionId) => applied.includes(id);
 
   const accommodationTier = has('cheaper-accommodation')
-    ? ACCOMMODATION_DOWNGRADE[prefs.accommodation] ?? prefs.accommodation
+    ? (ACCOMMODATION_DOWNGRADE[prefs.accommodation] ?? prefs.accommodation)
     : prefs.accommodation;
 
-  const foodTier = has('reduce-dining')
-    ? FOOD_DOWNGRADE[prefs.food] ?? prefs.food
-    : prefs.food;
+  const foodTier = has('reduce-dining') ? (FOOD_DOWNGRADE[prefs.food] ?? prefs.food) : prefs.food;
 
   const transportMode = has('more-public-transport') ? 'public' : prefs.transport;
   const spendingLevel = has('trim-personal') ? 'low' : prefs.spending;

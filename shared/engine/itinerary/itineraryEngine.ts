@@ -102,12 +102,7 @@ export function buildItinerary(input: ItineraryInput): ItineraryResult {
  * its capacity. Because the source list is already grouped by area, a day
  * ends up containing places that sit near each other.
  */
-function allocateDays(
-  groups: AreaGroup[],
-  dayCount: number,
-  perDay: number,
-  arrivalDayIndex: number,
-): Poi[][] {
+function allocateDays(groups: AreaGroup[], dayCount: number, perDay: number, arrivalDayIndex: number): Poi[][] {
   const allocation: Poi[][] = Array.from({ length: dayCount }, () => []);
   const capacities = allocation.map((_, index) =>
     index === arrivalDayIndex ? Math.max(1, Math.ceil(perDay / 2)) : perDay,
@@ -134,22 +129,14 @@ function centreOf(pois: Poi[], fallback: Coordinates): Coordinates {
 }
 
 /** Nearest restaurant to the day's centre, avoiding repeats where possible. */
-function pickRestaurant(
-  centre: Coordinates,
-  restaurants: Poi[],
-  used: Set<string>,
-  note: string,
-): MealSlot | null {
+function pickRestaurant(centre: Coordinates, restaurants: Poi[], used: Set<string>, note: string): MealSlot | null {
   if (restaurants.length === 0) return null;
 
-  const distance = (poi: Poi) =>
-    Math.hypot(poi.lat - centre.lat, poi.lng - centre.lng);
+  const distance = (poi: Poi) => Math.hypot(poi.lat - centre.lat, poi.lng - centre.lng);
 
   const fresh = restaurants.filter((r) => !used.has(r.id));
   const pool = fresh.length > 0 ? fresh : restaurants;
-  const best = pool.reduce((closest, candidate) =>
-    distance(candidate) < distance(closest) ? candidate : closest,
-  );
+  const best = pool.reduce((closest, candidate) => (distance(candidate) < distance(closest) ? candidate : closest));
 
   used.add(best.id);
   return { poi: best, note };

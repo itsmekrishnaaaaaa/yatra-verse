@@ -30,7 +30,11 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * `AI_FALLBACK_MODEL` when the primary model is overloaded, out of quota or
  * hangs. The schema is enforced by the API, but callers should still validate.
  */
-export async function generateJson<T>(prompt: string, schema: JsonSchema, options: { system?: string } = {}): Promise<T> {
+export async function generateJson<T>(
+  prompt: string,
+  schema: JsonSchema,
+  options: { system?: string } = {},
+): Promise<T> {
   const apiKey = env.ai.apiKey;
   if (!apiKey) throw new HttpError(503, 'AI planning is not configured on the server', 'AI_NOT_CONFIGURED');
 

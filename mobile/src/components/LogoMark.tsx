@@ -13,7 +13,5 @@ export function LogoMark({ size = 64 }: { size?: number }) {
 
 /** Pin + "YatraVerse" wordmark + tagline. Designed for light backgrounds. */
 export function LogoFull({ width = 220 }: { width?: number }) {
-  return (
-    <Image source={FULL} style={{ width, height: width / FULL_ASPECT }} contentFit="contain" />
-  );
+  return <Image source={FULL} style={{ width, height: width / FULL_ASPECT }} contentFit="contain" />;
 }

@@ -10,14 +10,7 @@ type Props = {
   textStyle?: TextStyle;
 };
 
-export function Button({
-  title,
-  onPress,
-  variant = 'primary',
-  disabled = false,
-  style,
-  textStyle,
-}: Props) {
+export function Button({ title, onPress, variant = 'primary', disabled = false, style, textStyle }: Props) {
   return (
     <Pressable
       onPress={onPress}

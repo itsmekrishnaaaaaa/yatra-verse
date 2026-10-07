@@ -1,11 +1,6 @@
 import { create } from 'zustand';
 import type { Trip, UpcomingTrip } from '../types';
-import {
-  deleteTripFromAccount,
-  fetchTrip,
-  listMyTrips,
-  saveTripToAccount,
-} from '../services/tripService';
+import { deleteTripFromAccount, fetchTrip, listMyTrips, saveTripToAccount } from '../services/tripService';
 
 type TripPlanStore = {
   current: Trip | null;

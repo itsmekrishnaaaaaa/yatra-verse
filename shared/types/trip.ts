@@ -21,16 +21,7 @@ export type PreferenceSnapshot = {
 };
 
 export type PoiCategory =
-  | 'attraction'
-  | 'museum'
-  | 'nature'
-  | 'view'
-  | 'shopping'
-  | 'nightlife'
-  | 'beach'
-  | 'temple'
-  | 'market'
-  | 'restaurant';
+  'attraction' | 'museum' | 'nature' | 'view' | 'shopping' | 'nightlife' | 'beach' | 'temple' | 'market' | 'restaurant';
 
 // A point of interest. In production every field here would come from the
 // Places API (name, coords, rating, opening hours). In the mock phase they
@@ -52,10 +43,7 @@ export type Poi = {
 };
 
 export type AccommodationLabel =
-  | 'Best budget fit'
-  | 'Lowest estimated price'
-  | 'Closest to itinerary'
-  | 'Highest rated match';
+  'Best budget fit' | 'Lowest estimated price' | 'Closest to itinerary' | 'Highest rated match';
 
 export type Accommodation = {
   id: string;
@@ -102,13 +90,7 @@ export type ItineraryDay = {
   items: ItineraryItem[];
 };
 
-export type BudgetLineCategory =
-  | 'travel'
-  | 'accommodation'
-  | 'food'
-  | 'activities'
-  | 'transport'
-  | 'personal';
+export type BudgetLineCategory = 'travel' | 'accommodation' | 'food' | 'activities' | 'transport' | 'personal';
 
 export type BudgetLine = {
   category: BudgetLineCategory;

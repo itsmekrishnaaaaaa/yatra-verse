@@ -39,8 +39,16 @@ async function main() {
 
     const login = await call('POST', '/api/auth/login', { email: alice.email.toUpperCase(), password: alice.password });
     expect('login (email case-insensitive)', login.status, 200);
-    expect('wrong password', (await call('POST', '/api/auth/login', { email: alice.email, password: 'nope-nope' })).status, 401);
-    expect('unknown email', (await call('POST', '/api/auth/login', { email: `x${stamp}@example.com`, password: 'whatever1' })).status, 401);
+    expect(
+      'wrong password',
+      (await call('POST', '/api/auth/login', { email: alice.email, password: 'nope-nope' })).status,
+      401,
+    );
+    expect(
+      'unknown email',
+      (await call('POST', '/api/auth/login', { email: `x${stamp}@example.com`, password: 'whatever1' })).status,
+      401,
+    );
 
     const aliceToken: string = login.json.data.token;
     const me = await call('GET', '/api/auth/me', undefined, aliceToken);
@@ -50,11 +58,23 @@ async function main() {
     expect('trips without token', (await call('GET', '/api/trips')).status, 401);
 
     const tripInput = {
-      destinationId: 'tyo', originId: 'syd', startDate: '2026-11-10', endDate: '2026-11-14',
-      adults: 2, children: 0, budget: 4000, currency: 'AUD',
+      destinationId: 'tyo',
+      originId: 'syd',
+      startDate: '2026-11-10',
+      endDate: '2026-11-14',
+      adults: 2,
+      children: 0,
+      budget: 4000,
+      currency: 'AUD',
       preferences: {
-        interests: {}, accommodation: 'hotel', food: 'local', activityLevel: 'balanced',
-        travelStyles: [], transport: 'public', spending: 'balanced', notes: '',
+        interests: {},
+        accommodation: 'hotel',
+        food: 'local',
+        activityLevel: 'balanced',
+        travelStyles: [],
+        transport: 'public',
+        spending: 'balanced',
+        notes: '',
       },
     };
     const created = await call('POST', '/api/trips', tripInput, aliceToken);
@@ -63,7 +83,11 @@ async function main() {
 
     const bobToken: string = (await call('POST', '/api/auth/register', bob)).json.data.token;
     expect('bob cannot read alice trip', (await call('GET', `/api/trips/${tripId}`, undefined, bobToken)).status, 404);
-    expect('bob cannot delete alice trip', (await call('DELETE', `/api/trips/${tripId}`, undefined, bobToken)).status, 404);
+    expect(
+      'bob cannot delete alice trip',
+      (await call('DELETE', `/api/trips/${tripId}`, undefined, bobToken)).status,
+      404,
+    );
     const bobList = await call('GET', '/api/trips', undefined, bobToken);
     expect(`bob sees 0 trips (saw ${bobList.json.data.length})`, bobList.json.data.length, 0);
     const aliceList = await call('GET', '/api/trips', undefined, aliceToken);

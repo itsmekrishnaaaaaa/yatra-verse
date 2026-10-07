@@ -14,12 +14,7 @@ export function ChoiceGroup({ options, selectedIds, onToggle }: Props) {
   return (
     <View style={styles.row}>
       {options.map((o) => (
-        <Chip
-          key={o.id}
-          label={o.label}
-          selected={selectedIds.includes(o.id)}
-          onPress={() => onToggle(o.id)}
-        />
+        <Chip key={o.id} label={o.label} selected={selectedIds.includes(o.id)} onPress={() => onToggle(o.id)} />
       ))}
     </View>
   );

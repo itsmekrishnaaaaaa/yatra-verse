@@ -149,11 +149,13 @@ export async function autocompleteCities(query: string): Promise<CitySuggestion[
 
     return (body.suggestions ?? []).flatMap(({ placePrediction: p }) =>
       p
-        ? [{
-            placeId: p.placeId,
-            name: p.structuredFormat?.mainText?.text ?? p.text?.text ?? '',
-            region: p.structuredFormat?.secondaryText?.text ?? '',
-          }]
+        ? [
+            {
+              placeId: p.placeId,
+              name: p.structuredFormat?.mainText?.text ?? p.text?.text ?? '',
+              region: p.structuredFormat?.secondaryText?.text ?? '',
+            },
+          ]
         : [],
     );
   });

@@ -62,8 +62,14 @@ export function LocationResults({
               <Ionicons name="location-outline" size={18} color={colors.teal} />
             </View>
             <View style={styles.texts}>
-              <Text style={styles.name} numberOfLines={1}>{city.name}</Text>
-              {city.region ? <Text style={styles.region} numberOfLines={1}>{city.region}</Text> : null}
+              <Text style={styles.name} numberOfLines={1}>
+                {city.name}
+              </Text>
+              {city.region ? (
+                <Text style={styles.region} numberOfLines={1}>
+                  {city.region}
+                </Text>
+              ) : null}
             </View>
             {selecting ? (
               <ActivityIndicator size="small" color={colors.navy} />

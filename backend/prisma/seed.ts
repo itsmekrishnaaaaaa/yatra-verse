@@ -114,11 +114,7 @@ async function main() {
     }
   }
 
-  const counts = await Promise.all([
-    prisma.city.count(),
-    prisma.place.count(),
-    prisma.hotel.count(),
-  ]);
+  const counts = await Promise.all([prisma.city.count(), prisma.place.count(), prisma.hotel.count()]);
   console.log(`Done. cities=${counts[0]} places=${counts[1]} hotels=${counts[2]}`);
 }
 

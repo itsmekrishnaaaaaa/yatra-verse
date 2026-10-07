@@ -75,11 +75,7 @@ function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function register(input: {
-  email: string;
-  password: string;
-  displayName: string;
-}): Promise<AuthSession> {
+export async function register(input: { email: string; password: string; displayName: string }): Promise<AuthSession> {
   const email = normaliseEmail(input.email);
   const passwordHash = await hashPassword(input.password);
 

@@ -47,10 +47,7 @@ const FLIGHT_PER_KM_AUD = 0.09;
 const MIN_FLIGHT_AUD = 90;
 const MAX_FLIGHT_AUD = 4200;
 
-export function estimateReturnFlightAud(
-  originRegion: Region,
-  destinationRegion: Region,
-): number {
+export function estimateReturnFlightAud(originRegion: Region, destinationRegion: Region): number {
   if (originRegion === destinationRegion && originRegion !== 'unknown') {
     return 160;
   }

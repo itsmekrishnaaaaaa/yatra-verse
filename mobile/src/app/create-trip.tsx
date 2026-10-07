@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  ScrollView,
-  StyleSheet,
-  Pressable,
-  Text,
-  Modal,
-  TextInput,
-} from 'react-native';
+import { View, ScrollView, StyleSheet, Pressable, Text, Modal, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -76,77 +68,54 @@ export default function CreateTripScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Create Your Trip</Text>
-        <Text style={styles.subtitle}>
-          Tell us where you want to go and we&apos;ll handle the rest.
-        </Text>
+        <Text style={styles.subtitle}>Tell us where you want to go and we&apos;ll handle the rest.</Text>
 
         {/* 5 Form Cards matching Screen 4 in the showcase */}
         <View style={styles.cardsList}>
           {/* 1. Destination */}
-          <Pressable
-            style={styles.fieldCard}
-            onPress={() => setShowDestModal(true)}
-          >
+          <Pressable style={styles.fieldCard} onPress={() => setShowDestModal(true)}>
             <View style={[styles.iconWrap, { backgroundColor: '#F1F5F9' }]}>
               <Ionicons name="location-outline" size={22} color={colors.navy} />
             </View>
             <View style={styles.fieldTexts}>
               <Text style={styles.fieldLabel}>Where are you going?</Text>
               <Text style={styles.fieldValue}>
-                {draft.destination
-                  ? `${draft.destination.name}, ${draft.destination.country}`
-                  : 'Tokyo, Japan'}
+                {draft.destination ? `${draft.destination.name}, ${draft.destination.country}` : 'Tokyo, Japan'}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
           </Pressable>
 
           {/* 2. Origin */}
-          <Pressable
-            style={styles.fieldCard}
-            onPress={() => setShowOriginModal(true)}
-          >
+          <Pressable style={styles.fieldCard} onPress={() => setShowOriginModal(true)}>
             <View style={[styles.iconWrap, { backgroundColor: '#F1F5F9' }]}>
               <Ionicons name="airplane-outline" size={22} color={colors.navy} />
             </View>
             <View style={styles.fieldTexts}>
               <Text style={styles.fieldLabel}>Where are you travelling from?</Text>
               <Text style={styles.fieldValue}>
-                {draft.origin
-                  ? `${draft.origin.name}, ${draft.origin.country}`
-                  : 'Sydney, Australia'}
+                {draft.origin ? `${draft.origin.name}, ${draft.origin.country}` : 'Sydney, Australia'}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
           </Pressable>
 
           {/* 3. Dates (Visible DatePicker triggers CalendarPickerModal) */}
-          <Pressable
-            style={styles.fieldCard}
-            onPress={() => setShowCalendar(true)}
-          >
+          <Pressable style={styles.fieldCard} onPress={() => setShowCalendar(true)}>
             <View style={[styles.iconWrap, { backgroundColor: '#F1F5F9' }]}>
               <Ionicons name="calendar-outline" size={22} color={colors.navy} />
             </View>
             <View style={styles.fieldTexts}>
               <Text style={styles.fieldLabel}>When?</Text>
-              <Text style={styles.fieldValue}>
-                {formatDates(draft.startDate, draft.endDate)}
-              </Text>
+              <Text style={styles.fieldValue}>{formatDates(draft.startDate, draft.endDate)}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
           </Pressable>
 
           {/* 4. Travellers */}
-          <Pressable
-            style={styles.fieldCard}
-            onPress={() => setShowTravellersModal(true)}
-          >
+          <Pressable style={styles.fieldCard} onPress={() => setShowTravellersModal(true)}>
             <View style={[styles.iconWrap, { backgroundColor: '#F1F5F9' }]}>
               <Ionicons name="people-outline" size={22} color={colors.navy} />
             </View>
@@ -242,10 +211,7 @@ export default function CreateTripScreen() {
                   <Ionicons name="remove" size={18} color={colors.navy} />
                 </Pressable>
                 <Text style={styles.stepperValue}>{draft.adults}</Text>
-                <Pressable
-                  style={styles.stepperBtn}
-                  onPress={() => draft.update({ adults: draft.adults + 1 })}
-                >
+                <Pressable style={styles.stepperBtn} onPress={() => draft.update({ adults: draft.adults + 1 })}>
                   <Ionicons name="add" size={18} color={colors.navy} />
                 </Pressable>
               </View>
@@ -264,20 +230,13 @@ export default function CreateTripScreen() {
                   <Ionicons name="remove" size={18} color={colors.navy} />
                 </Pressable>
                 <Text style={styles.stepperValue}>{draft.children}</Text>
-                <Pressable
-                  style={styles.stepperBtn}
-                  onPress={() => draft.update({ children: draft.children + 1 })}
-                >
+                <Pressable style={styles.stepperBtn} onPress={() => draft.update({ children: draft.children + 1 })}>
                   <Ionicons name="add" size={18} color={colors.navy} />
                 </Pressable>
               </View>
             </View>
 
-            <Button
-              title="Done"
-              onPress={() => setShowTravellersModal(false)}
-              style={{ marginTop: spacing.lg }}
-            />
+            <Button title="Done" onPress={() => setShowTravellersModal(false)} style={{ marginTop: spacing.lg }} />
           </View>
         </View>
       </Modal>
@@ -313,9 +272,7 @@ export default function CreateTripScreen() {
                     style={[styles.currencyPill, isSelected && styles.currencyPillActive]}
                     onPress={() => draft.update({ currency: c })}
                   >
-                    <Text style={[styles.currencyText, isSelected && styles.currencyTextActive]}>
-                      {c}
-                    </Text>
+                    <Text style={[styles.currencyText, isSelected && styles.currencyTextActive]}>{c}</Text>
                   </Pressable>
                 );
               })}

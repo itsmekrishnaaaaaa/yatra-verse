@@ -266,7 +266,11 @@ export async function replanTrip(userId: string, id: string, input: GenerateTrip
   });
   if (!existing) throw notFound(id);
   if (existing.destinationCityId.startsWith('g_')) {
-    throw new HttpError(400, 'AI-planned trips cannot be re-planned yet. Plan a new trip instead.', 'REPLAN_UNSUPPORTED');
+    throw new HttpError(
+      400,
+      'AI-planned trips cannot be re-planned yet. Plan a new trip instead.',
+      'REPLAN_UNSUPPORTED',
+    );
   }
 
   const generated = await generateTrip(input);

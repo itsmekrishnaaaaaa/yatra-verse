@@ -40,7 +40,9 @@ const probes: Probe[] = [
   {
     name: 'Geocoding API',
     run: () =>
-      fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent('Shibuya, Tokyo')}&key=${key}`),
+      fetch(
+        `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent('Shibuya, Tokyo')}&key=${key}`,
+      ),
   },
   {
     name: 'Routes API - computeRoutes',
@@ -58,12 +60,13 @@ const probes: Probe[] = [
   {
     name: 'Directions API (legacy)',
     run: () =>
-      fetch(`https://maps.googleapis.com/maps/api/directions/json?origin=Asakusa,Tokyo&destination=Shibuya,Tokyo&mode=transit&key=${key}`),
+      fetch(
+        `https://maps.googleapis.com/maps/api/directions/json?origin=Asakusa,Tokyo&destination=Shibuya,Tokyo&mode=transit&key=${key}`,
+      ),
   },
   {
     name: 'Static Maps API',
-    run: () =>
-      fetch(`https://maps.googleapis.com/maps/api/staticmap?center=Tokyo&zoom=11&size=200x200&key=${key}`),
+    run: () => fetch(`https://maps.googleapis.com/maps/api/staticmap?center=Tokyo&zoom=11&size=200x200&key=${key}`),
   },
 ];
 

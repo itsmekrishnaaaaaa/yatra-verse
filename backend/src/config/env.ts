@@ -46,9 +46,12 @@ export const env = {
   port: raw.PORT,
   databaseUrl: raw.DATABASE_URL,
   /** `true` allows any origin, otherwise an explicit allow-list. */
-  corsOrigins: raw.CORS_ORIGINS === '*'
-    ? true
-    : raw.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
+  corsOrigins:
+    raw.CORS_ORIGINS === '*'
+      ? true
+      : raw.CORS_ORIGINS.split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
   cacheTtlSeconds: raw.API_CACHE_TTL_SECONDS,
   auth: {
     secret: raw.AUTH_SECRET,

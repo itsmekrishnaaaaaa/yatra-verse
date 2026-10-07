@@ -150,7 +150,10 @@ const RESPONSE_SCHEMA = {
   required: ['region', 'hotels', 'days', 'costs', 'savings'],
 };
 
-const time = z.string().regex(/^\d{1,2}:\d{2}$/).catch('09:00');
+const time = z
+  .string()
+  .regex(/^\d{1,2}:\d{2}$/)
+  .catch('09:00');
 
 const aiPlanSchema = z.object({
   region: z.string().min(1).catch('Global'),
@@ -187,12 +190,20 @@ const aiPlanSchema = z.object({
       }),
     )
     .min(1),
-  costs: z.object(Object.fromEntries(CATEGORIES.map((c) => [c, z.number().nonnegative().catch(0)])) as Record<
-    BudgetLineCategory,
-    z.ZodCatch<z.ZodNumber>
-  >),
+  costs: z.object(
+    Object.fromEntries(CATEGORIES.map((c) => [c, z.number().nonnegative().catch(0)])) as Record<
+      BudgetLineCategory,
+      z.ZodCatch<z.ZodNumber>
+    >,
+  ),
   savings: z
-    .array(z.object({ id: z.enum(OPTION_IDS as [BudgetOptionId, ...BudgetOptionId[]]), detail: z.string(), savings: z.number().nonnegative() }))
+    .array(
+      z.object({
+        id: z.enum(OPTION_IDS as [BudgetOptionId, ...BudgetOptionId[]]),
+        detail: z.string(),
+        savings: z.number().nonnegative(),
+      }),
+    )
     .catch([]),
 });
 
@@ -326,7 +337,12 @@ async function groundPlaces(names: string[], destination: PlaceRef): Promise<Map
   return found;
 }
 
-function buildHotels(plan: AiPlan, located: Map<string, LatLng>, destination: PlaceRef, targetNightly: number): Accommodation[] {
+function buildHotels(
+  plan: AiPlan,
+  located: Map<string, LatLng>,
+  destination: PlaceRef,
+  targetNightly: number,
+): Accommodation[] {
   const centre = { lat: destination.lat, lng: destination.lng };
   const hotels: Accommodation[] = plan.hotels.map((hotel) => {
     const at = located.get(hotel.name.trim()) ?? centre;

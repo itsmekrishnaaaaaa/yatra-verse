@@ -20,18 +20,12 @@ export default function Onboarding() {
     <View style={styles.container}>
       {/* Top 60% Hero Image */}
       <View style={styles.imageWrap}>
-        <Image
-          source={{ uri: MOCK_IMAGES.onboarding }}
-          style={styles.hero}
-          contentFit="cover"
-        />
+        <Image source={{ uri: MOCK_IMAGES.onboarding }} style={styles.hero} contentFit="cover" />
       </View>
 
       {/* Bottom Content Sheet */}
       <View style={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}>
-        <Text style={styles.title}>
-          Plan Smarter.{'\n'}Travel Further.
-        </Text>
+        <Text style={styles.title}>Plan Smarter.{'\n'}Travel Further.</Text>
         <Text style={styles.body}>
           Let AI create the perfect trip based on your budget, preferences and travel style.
         </Text>

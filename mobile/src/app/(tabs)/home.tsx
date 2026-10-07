@@ -1,13 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  FlatList,
-  StyleSheet,
-  Pressable,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, ScrollView, FlatList, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,9 +23,30 @@ function greeting() {
 }
 
 const ACTIONS = [
-  { id: 'plan', label: 'Plan Trip', icon: 'map-outline' as const, color: '#2563EB', bg: '#EFF6FF', href: '/create-trip' },
-  { id: 'saved', label: 'Saved Trips', icon: 'bookmark-outline' as const, color: '#7C3AED', bg: '#F5F3FF', href: '/saved' },
-  { id: 'hotels', label: 'Hotels', icon: 'bed-outline' as const, color: '#059669', bg: '#ECFDF5', href: '/trip/hotels' },
+  {
+    id: 'plan',
+    label: 'Plan Trip',
+    icon: 'map-outline' as const,
+    color: '#2563EB',
+    bg: '#EFF6FF',
+    href: '/create-trip',
+  },
+  {
+    id: 'saved',
+    label: 'Saved Trips',
+    icon: 'bookmark-outline' as const,
+    color: '#7C3AED',
+    bg: '#F5F3FF',
+    href: '/saved',
+  },
+  {
+    id: 'hotels',
+    label: 'Hotels',
+    icon: 'bed-outline' as const,
+    color: '#059669',
+    bg: '#ECFDF5',
+    href: '/trip/hotels',
+  },
 ];
 
 export default function Home() {
@@ -145,12 +158,7 @@ export default function Home() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.destList}
         renderItem={({ item }) => (
-          <DestinationCard
-            item={item}
-            width={140}
-            height={190}
-            onPress={() => planDestination(item)}
-          />
+          <DestinationCard item={item} width={140} height={190} onPress={() => planDestination(item)} />
         )}
       />
 

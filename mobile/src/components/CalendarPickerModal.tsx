@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-} from 'react-native';
+import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 import { Button } from './ui/Button';
@@ -33,20 +27,7 @@ const MONTH_NAMES = [
   'December',
 ];
 
-const SHORT_MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -59,24 +40,14 @@ function formatRange(start: Date | null, end: Date | null) {
   return `${startStr} – ${endStr} (${diffDays} ${diffDays === 1 ? 'night' : 'nights'})`;
 }
 
-export function CalendarPickerModal({
-  visible,
-  startDate,
-  endDate,
-  onClose,
-  onApply,
-}: Props) {
+export function CalendarPickerModal({ visible, startDate, endDate, onClose, onApply }: Props) {
   // Default to October 2025 to match showcase if not set
   const initialDate = startDate ?? new Date(2025, 9, 12);
   const [currentYear, setCurrentYear] = useState(initialDate.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(initialDate.getMonth()); // 0-indexed
 
-  const [tempStart, setTempStart] = useState<Date | null>(
-    startDate ?? new Date(2025, 9, 12)
-  );
-  const [tempEnd, setTempEnd] = useState<Date | null>(
-    endDate ?? new Date(2025, 9, 19)
-  );
+  const [tempStart, setTempStart] = useState<Date | null>(startDate ?? new Date(2025, 9, 12));
+  const [tempEnd, setTempEnd] = useState<Date | null>(endDate ?? new Date(2025, 9, 19));
 
   const prevMonth = () => {
     if (currentMonth === 0) {
@@ -133,12 +104,7 @@ export function CalendarPickerModal({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheet}>
@@ -214,12 +180,7 @@ export function CalendarPickerModal({
                   ]}
                   onPress={() => handleDateClick(day)}
                 >
-                  <View
-                    style={[
-                      styles.dayCircle,
-                      (isStart || isEnd) && styles.selectedCircle,
-                    ]}
-                  >
+                  <View style={[styles.dayCircle, (isStart || isEnd) && styles.selectedCircle]}>
                     <Text
                       style={[
                         styles.dayNumber,
@@ -238,18 +199,11 @@ export function CalendarPickerModal({
           {/* Summary Box */}
           <View style={styles.summaryWrap}>
             <Ionicons name="calendar-outline" size={18} color={colors.teal} />
-            <Text style={styles.summaryText}>
-              {formatRange(tempStart, tempEnd)}
-            </Text>
+            <Text style={styles.summaryText}>{formatRange(tempStart, tempEnd)}</Text>
           </View>
 
           {/* Footer Action */}
-          <Button
-            title="Apply Dates"
-            onPress={handleApply}
-            disabled={!tempStart}
-            style={{ marginTop: spacing.md }}
-          />
+          <Button title="Apply Dates" onPress={handleApply} disabled={!tempStart} style={{ marginTop: spacing.md }} />
         </View>
       </View>
     </Modal>

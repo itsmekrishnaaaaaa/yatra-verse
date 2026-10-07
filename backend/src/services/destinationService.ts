@@ -47,10 +47,7 @@ export async function searchCities(query: string): Promise<Place[]> {
 
   const cities = await prisma.city.findMany({
     where: {
-      OR: [
-        { name: { contains: q, mode: 'insensitive' } },
-        { country: { contains: q, mode: 'insensitive' } },
-      ],
+      OR: [{ name: { contains: q, mode: 'insensitive' } }, { country: { contains: q, mode: 'insensitive' } }],
     },
     orderBy: [{ featured: 'desc' }, { name: 'asc' }],
     take: 8,
@@ -118,7 +115,8 @@ export async function getCityContent(id: string): Promise<CityContent> {
     hotels,
     coverColor: city.coverColor,
     imageKey: city.imageKey ?? undefined,
-    placeholder: city.isPlaceholder || city.places.some((p) => p.isPlaceholder) || city.hotels.some((h) => h.isPlaceholder),
+    placeholder:
+      city.isPlaceholder || city.places.some((p) => p.isPlaceholder) || city.hotels.some((h) => h.isPlaceholder),
   };
 }
 

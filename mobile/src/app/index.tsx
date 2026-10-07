@@ -26,11 +26,7 @@ export default function Splash() {
 
   return (
     <View style={styles.container}>
-      <Image
-        source={{ uri: MOCK_IMAGES.splash }}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-      />
+      <Image source={{ uri: MOCK_IMAGES.splash }} style={StyleSheet.absoluteFill} contentFit="cover" />
       <View style={styles.overlay} />
 
       <View style={styles.brandContent}>

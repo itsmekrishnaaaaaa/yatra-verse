@@ -70,13 +70,23 @@ export default function Planning() {
       <View style={styles.container}>
         <Image source={{ uri: COVER.splash }} style={StyleSheet.absoluteFill} contentFit="cover" />
         <View style={styles.overlay} />
-        <View style={[styles.errorContent, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
+        <View
+          style={[
+            styles.errorContent,
+            { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl },
+          ]}
+        >
           <Ionicons name="cloud-offline-outline" size={44} color={colors.textInverse} />
           <Text style={styles.title}>We couldn&apos;t plan your trip</Text>
           <Text style={styles.errorText}>{error}</Text>
           <View style={styles.errorActions}>
             <Button title="Try Again" variant="teal" onPress={retry} />
-            <Button title="Go Back" variant="ghost" textStyle={{ color: colors.textInverse }} onPress={() => router.back()} />
+            <Button
+              title="Go Back"
+              variant="ghost"
+              textStyle={{ color: colors.textInverse }}
+              onPress={() => router.back()}
+            />
           </View>
         </View>
       </View>
@@ -85,14 +95,12 @@ export default function Planning() {
 
   return (
     <View style={styles.container}>
-      <Image
-        source={{ uri: COVER.splash }}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-      />
+      <Image source={{ uri: COVER.splash }} style={StyleSheet.absoluteFill} contentFit="cover" />
       <View style={styles.overlay} />
 
-      <View style={[styles.content, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
+      <View
+        style={[styles.content, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}
+      >
         {/* Glowing AI badge */}
         <View style={styles.badgeGlow}>
           <View style={styles.badgeInner}>
@@ -113,11 +121,7 @@ export default function Planning() {
             return (
               <View
                 key={step}
-                style={[
-                  styles.stepRow,
-                  isDone && styles.stepRowDone,
-                  isCurrent && styles.stepRowCurrent,
-                ]}
+                style={[styles.stepRow, isDone && styles.stepRowDone, isCurrent && styles.stepRowCurrent]}
               >
                 <View style={[styles.checkCircle, isDone && styles.checkCircleDone]}>
                   <Ionicons

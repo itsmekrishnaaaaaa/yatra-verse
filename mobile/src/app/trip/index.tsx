@@ -70,7 +70,12 @@ function Overview({ trip }: { trip: Trip }) {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Pressable onPress={() => router.replace('/home')} hitSlop={12} style={styles.iconBtn} accessibilityLabel="Home">
+        <Pressable
+          onPress={() => router.replace('/home')}
+          hitSlop={12}
+          style={styles.iconBtn}
+          accessibilityLabel="Home"
+        >
           <Ionicons name="arrow-back" size={24} color={colors.navy} />
         </Pressable>
         <View style={styles.headerTitleWrap}>
@@ -173,7 +178,9 @@ function Overview({ trip }: { trip: Trip }) {
                 <Ionicons name="bed" size={22} color="#0D9488" />
               </View>
               <View style={styles.dayInfo}>
-                <Text style={styles.dayTitle} numberOfLines={1}>{hotel.name}</Text>
+                <Text style={styles.dayTitle} numberOfLines={1}>
+                  {hotel.name}
+                </Text>
                 <Text style={styles.dayTags}>
                   {hotel.area ? `${hotel.area} · ` : ''}
                   {formatMoney(hotel.nightlyRate, budget.currency)}/night · {nights} {nights === 1 ? 'night' : 'nights'}
@@ -202,7 +209,9 @@ function Overview({ trip }: { trip: Trip }) {
               <Text style={styles.dayBadgeNum}>{day.index}</Text>
             </View>
             <View style={styles.dayInfo}>
-              <Text style={styles.dayTitle} numberOfLines={1}>{day.summary || day.area}</Text>
+              <Text style={styles.dayTitle} numberOfLines={1}>
+                {day.summary || day.area}
+              </Text>
               <Text style={styles.dayTags} numberOfLines={1}>
                 {shortDate(day.date)} · {day.items.length} stops{day.area ? ` · ${day.area}` : ''}
               </Text>

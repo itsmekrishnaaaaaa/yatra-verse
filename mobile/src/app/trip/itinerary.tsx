@@ -52,7 +52,9 @@ function Itinerary({ trip }: { trip: Trip }) {
           <Text style={styles.headerTitle}>
             Day {day.index} – {shortDate(day.date)}
           </Text>
-          <Text style={styles.headerSub} numberOfLines={1}>{day.summary || day.area}</Text>
+          <Text style={styles.headerSub} numberOfLines={1}>
+            {day.summary || day.area}
+          </Text>
         </View>
       </View>
 

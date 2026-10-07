@@ -49,7 +49,9 @@ function Hotels({ trip }: { trip: Trip }) {
           <Ionicons name="arrow-back" size={24} color={colors.navy} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>Hotels in {trip.destinationName}</Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            Hotels in {trip.destinationName}
+          </Text>
           <Text style={styles.headerSub}>
             {tripDateRange(trip)} · {travellersLabel(trip)}
           </Text>
@@ -75,9 +77,7 @@ function Hotels({ trip }: { trip: Trip }) {
       </View>
 
       <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-        {sorted.length === 0 ? (
-          <Text style={styles.empty}>No hotel suggestions for this trip yet.</Text>
-        ) : null}
+        {sorted.length === 0 ? <Text style={styles.empty}>No hotel suggestions for this trip yet.</Text> : null}
         {sorted.map((hotel, idx) => {
           const chosen = trip.accommodation?.id === hotel.id;
           const tint = TINTS[idx % TINTS.length];
@@ -158,7 +158,12 @@ const styles = StyleSheet.create({
     borderBottomColor: '#EEF2F6',
   },
   filterScroll: { paddingHorizontal: spacing.lg, gap: spacing.sm },
-  filterChip: { paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: '#F1F5F9' },
+  filterChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    backgroundColor: '#F1F5F9',
+  },
   filterChipActive: { backgroundColor: colors.navy },
   filterText: { ...typography.caption, fontWeight: '600', color: colors.navy, fontSize: 12 },
   filterTextActive: { color: colors.textInverse },

@@ -15,10 +15,7 @@ export function TripMapCanvas({ stops, hotel, selectedId, onSelect, bottomInset 
     return points;
   }, [stops, hotel]);
 
-  const route = useMemo(
-    () => stops.map((s) => ({ latitude: s.place.lat, longitude: s.place.lng })),
-    [stops],
-  );
+  const route = useMemo(() => stops.map((s) => ({ latitude: s.place.lat, longitude: s.place.lng })), [stops]);
 
   const fit = () => {
     if (coords.length === 0) return;
@@ -35,9 +32,7 @@ export function TripMapCanvas({ stops, hotel, selectedId, onSelect, bottomInset 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coords]);
 
-  const initialRegion = coords[0]
-    ? { ...coords[0], latitudeDelta: 0.08, longitudeDelta: 0.08 }
-    : undefined;
+  const initialRegion = coords[0] ? { ...coords[0], latitudeDelta: 0.08, longitudeDelta: 0.08 } : undefined;
 
   return (
     <MapView
@@ -53,7 +48,11 @@ export function TripMapCanvas({ stops, hotel, selectedId, onSelect, bottomInset 
       ) : null}
 
       {hotel ? (
-        <Marker coordinate={{ latitude: hotel.lat, longitude: hotel.lng }} title={hotel.name} anchor={{ x: 0.5, y: 0.5 }}>
+        <Marker
+          coordinate={{ latitude: hotel.lat, longitude: hotel.lng }}
+          title={hotel.name}
+          anchor={{ x: 0.5, y: 0.5 }}
+        >
           <View style={[styles.pin, styles.hotelPin]}>
             <Ionicons name="bed" size={14} color={colors.textInverse} />
           </View>
@@ -70,12 +69,7 @@ export function TripMapCanvas({ stops, hotel, selectedId, onSelect, bottomInset 
             onPress={() => onSelect(stop.id)}
             zIndex={isSel ? 2 : 1}
           >
-            <View
-              style={[
-                styles.pin,
-                isSel ? styles.pinSelected : { backgroundColor: ITEM_META[stop.kind].color },
-              ]}
-            >
+            <View style={[styles.pin, isSel ? styles.pinSelected : { backgroundColor: ITEM_META[stop.kind].color }]}>
               <Text style={styles.pinText}>{idx + 1}</Text>
             </View>
           </Marker>

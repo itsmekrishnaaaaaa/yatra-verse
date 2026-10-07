@@ -49,14 +49,7 @@ const LABELS: Record<BudgetLineCategory, string> = {
 };
 
 // Fixed order, matching the priority the product uses when budget is tight.
-const ORDER: BudgetLineCategory[] = [
-  'travel',
-  'accommodation',
-  'food',
-  'activities',
-  'transport',
-  'personal',
-];
+const ORDER: BudgetLineCategory[] = ['travel', 'accommodation', 'food', 'activities', 'transport', 'personal'];
 
 function makeContext(input: BudgetInput): CostContext {
   return {
@@ -110,9 +103,7 @@ export function buildBudget(input: BudgetInput): BudgetPlan {
           current: toCurrentCosts(amounts),
           currency: input.currency,
           overBy,
-          cheaperAccommodationNightlyAud: input.chosenHotelNightlyAud
-            ? input.cheaperHotelNightlyAud
-            : undefined,
+          cheaperAccommodationNightlyAud: input.chosenHotelNightlyAud ? input.cheaperHotelNightlyAud : undefined,
         })
       : [];
 

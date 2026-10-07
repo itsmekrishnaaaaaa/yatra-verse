@@ -33,15 +33,16 @@ function TripMap({ trip }: { trip: Trip }) {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ day?: string }>();
   const initialDay = Number(params.day);
-  const [dayIndex, setDayIndex] = useState(
-    initialDay >= 1 && initialDay <= trip.days.length ? initialDay : 1,
-  );
+  const [dayIndex, setDayIndex] = useState(initialDay >= 1 && initialDay <= trip.days.length ? initialDay : 1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const day = trip.days[dayIndex - 1] ?? trip.days[0];
   const stops = useMemo(() => day.items.filter((item): item is MapStop => !!item.place), [day]);
   const hotel = useMemo(
-    () => (trip.accommodation ? { name: trip.accommodation.name, lat: trip.accommodation.lat, lng: trip.accommodation.lng } : null),
+    () =>
+      trip.accommodation
+        ? { name: trip.accommodation.name, lat: trip.accommodation.lat, lng: trip.accommodation.lng }
+        : null,
     [trip.accommodation],
   );
   const selected = stops.find((s) => s.id === selectedId) ?? stops[0];
@@ -138,7 +139,14 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     backgroundColor: colors.surface,
   },
-  headerTitle: { ...typography.heading, fontSize: 17, fontWeight: '700', color: colors.navy, flex: 1, textAlign: 'center' },
+  headerTitle: {
+    ...typography.heading,
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.navy,
+    flex: 1,
+    textAlign: 'center',
+  },
   iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   tabBar: {
     backgroundColor: colors.surface,
@@ -170,6 +178,11 @@ const styles = StyleSheet.create({
   poiName: { ...typography.body, fontWeight: '700', color: colors.navy, fontSize: 14 },
   poiTime: { ...typography.caption, color: '#0284C7', fontWeight: '600', fontSize: 11, marginTop: 2 },
   poiMeta: { ...typography.caption, color: colors.textSecondary, fontSize: 11, marginTop: 1 },
-  directBtn: { backgroundColor: colors.navy, paddingVertical: 9, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  directBtn: {
+    backgroundColor: colors.navy,
+    paddingVertical: 9,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
   directBtnText: { ...typography.caption, color: colors.textInverse, fontWeight: '600', fontSize: 12 },
 });

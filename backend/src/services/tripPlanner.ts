@@ -1,10 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  type Accommodation,
-  type BudgetOptionId,
-  type PreferenceSnapshot,
-  type Trip,
-} from '../../../shared/types';
+import { type Accommodation, type BudgetOptionId, type PreferenceSnapshot, type Trip } from '../../../shared/types';
 import { activitiesOf, restaurantsOf } from '../../../shared/types/city';
 import { ACCOMMODATION_NIGHTLY_AUD, FOOD_DAILY_AUD } from '../../../shared/config/pricing';
 import { foodLabel } from '../../../shared/config/preferenceOptions';
@@ -82,10 +77,7 @@ export async function generateTrip(input: GenerateTripInput): Promise<Trip> {
     arrivalDayIndex: 0,
   });
 
-  const activityPerPersonAud = itinerary.selectedPois.reduce(
-    (sum, poi) => sum + activityTierAud(poi.priceTier),
-    0,
-  );
+  const activityPerPersonAud = itinerary.selectedPois.reduce((sum, poi) => sum + activityTierAud(poi.priceTier), 0);
 
   const budget = buildBudget({
     currency: input.currency,

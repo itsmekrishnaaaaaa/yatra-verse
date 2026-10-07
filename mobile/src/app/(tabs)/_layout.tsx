@@ -12,9 +12,7 @@ type TabIconProps = { focused: boolean; color: ColorValue; size: number };
 
 const tab = (title: string, icon: IconName) => ({
   title,
-  tabBarIcon: ({ color, size }: TabIconProps) => (
-    <Ionicons name={icon} size={size} color={color} />
-  ),
+  tabBarIcon: ({ color, size }: TabIconProps) => <Ionicons name={icon} size={size} color={color} />,
 });
 
 export default function TabsLayout() {

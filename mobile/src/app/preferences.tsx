@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  Pressable,
-} from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -44,13 +38,7 @@ export default function PreferencesScreen() {
   const insets = useSafeAreaInsets();
   const draft = useTripDraft();
 
-  const [selectedCats, setSelectedCats] = useState<string[]>([
-    'food',
-    'culture',
-    'nature',
-    'activities',
-    'walking',
-  ]);
+  const [selectedCats, setSelectedCats] = useState<string[]>(['food', 'culture', 'nature', 'activities', 'walking']);
 
   const [travelStyle, setTravelStyle] = useState<string>('Balanced');
 
@@ -85,10 +73,7 @@ export default function PreferencesScreen() {
         <View style={styles.backBtn} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Section 1: What do you enjoy most? */}
         <Text style={styles.sectionTitle}>What do you enjoy most?</Text>
         <Text style={styles.sectionSubtitle}>Select all that apply</Text>
@@ -100,22 +85,13 @@ export default function PreferencesScreen() {
             return (
               <Pressable
                 key={cat.id}
-                style={[
-                  styles.catCard,
-                  isSelected && styles.catCardSelected,
-                ]}
+                style={[styles.catCard, isSelected && styles.catCardSelected]}
                 onPress={() => toggleCategory(cat.id)}
               >
                 <View style={[styles.iconCircle, { backgroundColor: cat.bgColor }]}>
                   <Ionicons name={cat.icon} size={24} color={cat.iconColor} />
                 </View>
-                <Text
-                  style={[
-                    styles.catLabel,
-                    isSelected && styles.catLabelSelected,
-                  ]}
-                  numberOfLines={2}
-                >
+                <Text style={[styles.catLabel, isSelected && styles.catLabelSelected]} numberOfLines={2}>
                   {cat.label}
                 </Text>
                 {isSelected && (
@@ -129,9 +105,7 @@ export default function PreferencesScreen() {
         </View>
 
         {/* Section 2: How do you like to travel? */}
-        <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>
-          How do you like to travel?
-        </Text>
+        <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>How do you like to travel?</Text>
 
         <View style={styles.stylePillRow}>
           {TRAVEL_STYLES.map((style) => {
@@ -139,20 +113,10 @@ export default function PreferencesScreen() {
             return (
               <Pressable
                 key={style}
-                style={[
-                  styles.stylePill,
-                  isSelected && styles.stylePillSelected,
-                ]}
+                style={[styles.stylePill, isSelected && styles.stylePillSelected]}
                 onPress={() => setTravelStyle(style)}
               >
-                <Text
-                  style={[
-                    styles.stylePillText,
-                    isSelected && styles.stylePillTextSelected,
-                  ]}
-                >
-                  {style}
-                </Text>
+                <Text style={[styles.stylePillText, isSelected && styles.stylePillTextSelected]}>{style}</Text>
               </Pressable>
             );
           })}
