@@ -82,7 +82,7 @@ export default function CreateTripScreen() {
       >
         <Text style={styles.title}>Create Your Trip</Text>
         <Text style={styles.subtitle}>
-          Tell us where you want to go and we'll handle the rest.
+          Tell us where you want to go and we&apos;ll handle the rest.
         </Text>
 
         {/* 5 Form Cards matching Screen 4 in the showcase */}

@@ -1,4 +1,4 @@
-import { Poi, PreferenceSnapshot } from '../../types/trip';
+import { type Poi, type PreferenceSnapshot } from '../../types/trip';
 
 // How much each stated interest level is worth when ranking a place.
 const INTEREST_WEIGHT: Record<string, number> = {

@@ -1,4 +1,4 @@
-import { Region } from '../types/region';
+import { type Region } from '../types/region';
 import { REGION_HUB, haversineKm } from './regions';
 
 // ---------------------------------------------------------------------------

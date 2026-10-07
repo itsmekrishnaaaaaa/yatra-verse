@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { type Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { HttpError } from '../middleware/errorHandler';
 import { generateTrip, type GenerateTripInput } from './tripPlanner';

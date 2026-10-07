@@ -97,7 +97,7 @@ export default function SavedTrips() {
             ) : savedStatus === 'error' && saved.length === 0 ? (
               <View style={styles.emptyWrap}>
                 <Ionicons name="cloud-offline-outline" size={32} color={colors.textSecondary} />
-                <Text style={styles.emptyTitle}>Couldn't load your trips</Text>
+                <Text style={styles.emptyTitle}>Couldn&apos;t load your trips</Text>
                 <Text style={styles.emptyBody}>{savedError}</Text>
                 <Button title="Try Again" onPress={loadSaved} style={styles.emptyButton} />
               </View>

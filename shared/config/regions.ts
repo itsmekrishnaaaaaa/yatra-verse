@@ -1,4 +1,4 @@
-import { Region } from '../types/region';
+import { type Region } from '../types/region';
 
 // A rough country -> region map. Once the Places API is wired up we will get
 // a country component and a real location from the API instead of guessing

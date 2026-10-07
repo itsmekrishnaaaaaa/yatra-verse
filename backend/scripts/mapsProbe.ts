@@ -74,8 +74,12 @@ async function main() {
       const type = res.headers.get('content-type') ?? '';
       let detail = '';
       if (type.includes('json')) {
-        const body = (await res.json()) as Record<string, any>;
-        const legacyStatus = body.status as string | undefined;
+        const body = (await res.json()) as {
+          status?: string;
+          error_message?: string;
+          error?: { message?: string };
+        };
+        const legacyStatus = body.status;
         const ok = res.ok && (!legacyStatus || legacyStatus === 'OK');
         detail = ok
           ? JSON.stringify(body).slice(0, 160)

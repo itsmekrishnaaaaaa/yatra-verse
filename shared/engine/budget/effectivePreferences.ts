@@ -1,4 +1,4 @@
-import { BudgetOptionId, PreferenceSnapshot } from '../../types/trip';
+import { type BudgetOptionId, type PreferenceSnapshot } from '../../types/trip';
 import { ACCOMMODATION_DOWNGRADE, FOOD_DOWNGRADE } from './costs';
 
 // When a traveller accepts a budget reduction we do NOT rewrite their stated

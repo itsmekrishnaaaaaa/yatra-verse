@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Modal, View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
@@ -24,17 +24,16 @@ export function LocationPickerModal({ visible, title, placeholder, icon, quickPi
   const [selectError, setSelectError] = useState<string | null>(null);
   const search = useLocationSearch(query);
 
-  useEffect(() => {
-    if (!visible) {
-      setQuery('');
-      setSelectingId(null);
-      setSelectError(null);
-    }
-  }, [visible]);
+  const close = () => {
+    setQuery('');
+    setSelectingId(null);
+    setSelectError(null);
+    onClose();
+  };
 
   const pick = (place: Place) => {
     onPick(place);
-    onClose();
+    close();
   };
 
   const choose = async (city: CitySuggestion) => {
@@ -49,13 +48,13 @@ export function LocationPickerModal({ visible, title, placeholder, icon, quickPi
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} />
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
+            <Pressable onPress={close} hitSlop={10} accessibilityLabel="Close">
               <Ionicons name="close" size={24} color={colors.navy} />
             </Pressable>
           </View>

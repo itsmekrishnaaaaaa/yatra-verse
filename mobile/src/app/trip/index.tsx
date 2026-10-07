@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +28,7 @@ function Overview({ trip }: { trip: Trip }) {
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   // Set when a guest taps Save; the save completes once they have signed in.
-  const [saveAfterSignIn, setSaveAfterSignIn] = useState(false);
+  const saveAfterSignIn = useRef(false);
 
   const runSave = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -43,18 +43,18 @@ function Overview({ trip }: { trip: Trip }) {
   };
 
   useEffect(() => {
-    if (saveAfterSignIn && signedIn) {
-      setSaveAfterSignIn(false);
+    if (saveAfterSignIn.current && signedIn) {
+      saveAfterSignIn.current = false;
       void runSave(() => saveTrip(trip));
     }
     // runSave is recreated each render; the trigger is the sign-in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saveAfterSignIn, signedIn]);
+  }, [signedIn]);
 
   const toggleSave = () => {
     if (busy) return;
     if (!signedIn) {
-      setSaveAfterSignIn(true);
+      saveAfterSignIn.current = true;
       openLogin('signup');
       return;
     }
@@ -163,7 +163,7 @@ function Overview({ trip }: { trip: Trip }) {
         {hotel ? (
           <>
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>Where you'll stay</Text>
+              <Text style={styles.sectionTitle}>Where you&apos;ll stay</Text>
               <Pressable onPress={() => router.replace('/trip/hotels')}>
                 <Text style={styles.seeAll}>See options</Text>
               </Pressable>

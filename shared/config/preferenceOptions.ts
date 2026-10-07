@@ -1,4 +1,4 @@
-import { Option } from '../types';
+import { type Option } from '../types';
 
 export const interestOptions: Option[] = [
   { id: 'food', label: 'Food' },

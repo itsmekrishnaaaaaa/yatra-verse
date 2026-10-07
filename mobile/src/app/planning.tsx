@@ -34,8 +34,6 @@ export default function Planning() {
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
-    setCompletedStep(0);
 
     const ticker = setInterval(() => {
       setCompletedStep((step) => Math.min(step + 1, STEPS.length - 1));
@@ -59,6 +57,12 @@ export default function Planning() {
     };
   }, [attempt, router, setCurrent]);
 
+  const retry = () => {
+    setError(null);
+    setCompletedStep(0);
+    setAttempt((n) => n + 1);
+  };
+
   const progress = Math.min(1, completedStep / STEPS.length);
 
   if (error) {
@@ -68,10 +72,10 @@ export default function Planning() {
         <View style={styles.overlay} />
         <View style={[styles.errorContent, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
           <Ionicons name="cloud-offline-outline" size={44} color={colors.textInverse} />
-          <Text style={styles.title}>We couldn't plan your trip</Text>
+          <Text style={styles.title}>We couldn&apos;t plan your trip</Text>
           <Text style={styles.errorText}>{error}</Text>
           <View style={styles.errorActions}>
-            <Button title="Try Again" variant="teal" onPress={() => setAttempt((n) => n + 1)} />
+            <Button title="Try Again" variant="teal" onPress={retry} />
             <Button title="Go Back" variant="ghost" textStyle={{ color: colors.textInverse }} onPress={() => router.back()} />
           </View>
         </View>

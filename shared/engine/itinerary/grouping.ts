@@ -1,4 +1,4 @@
-import { Poi } from '../../types/trip';
+import { type Poi } from '../../types/trip';
 import { haversineKm } from '../../config/regions';
 
 export type Coordinates = { lat: number; lng: number };

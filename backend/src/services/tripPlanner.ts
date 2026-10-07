@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
-  Accommodation,
-  BudgetOptionId,
-  PreferenceSnapshot,
-  Trip,
+  type Accommodation,
+  type BudgetOptionId,
+  type PreferenceSnapshot,
+  type Trip,
 } from '../../../shared/types';
 import { activitiesOf, restaurantsOf } from '../../../shared/types/city';
 import { ACCOMMODATION_NIGHTLY_AUD, FOOD_DAILY_AUD } from '../../../shared/config/pricing';

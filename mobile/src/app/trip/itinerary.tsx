@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, Linking } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,15 +26,18 @@ function Itinerary({ trip }: { trip: Trip }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ day?: string }>();
-  const [selectedDay, setSelectedDay] = useState(() => {
-    const requested = Number(params.day);
-    return requested >= 1 && requested <= trip.days.length ? requested : 1;
-  });
-
-  useEffect(() => {
-    const requested = Number(params.day);
-    if (requested >= 1 && requested <= trip.days.length) setSelectedDay(requested);
-  }, [params.day, trip.days.length]);
+  const requestedDay = (param?: string) => {
+    const requested = Number(param);
+    return requested >= 1 && requested <= trip.days.length ? requested : null;
+  };
+  const [selectedDay, setSelectedDay] = useState(() => requestedDay(params.day) ?? 1);
+  // Follow ?day= when the screen is re-opened with a different day while still mounted.
+  const [dayParam, setDayParam] = useState(params.day);
+  if (params.day !== dayParam) {
+    setDayParam(params.day);
+    const requested = requestedDay(params.day);
+    if (requested) setSelectedDay(requested);
+  }
 
   const day = trip.days[selectedDay - 1] ?? trip.days[0];
   const currency = trip.budget.currency;

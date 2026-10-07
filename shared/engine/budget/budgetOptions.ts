@@ -1,10 +1,10 @@
-import { BudgetOption, BudgetOptionId } from '../../types/trip';
+import { type BudgetOption, type BudgetOptionId } from '../../types/trip';
 import { accommodationLabel, foodLabel } from '../../config/preferenceOptions';
 import { formatMoney } from '../../utils/currency';
-import { EffectivePreferences, ACTIVITY_REDUCTION_SHARE } from './effectivePreferences';
+import { type EffectivePreferences, ACTIVITY_REDUCTION_SHARE } from './effectivePreferences';
 import {
   ACCOMMODATION_DOWNGRADE,
-  CostContext,
+  type CostContext,
   FOOD_DOWNGRADE,
   accommodationCost,
   accommodationCostFromNightly,

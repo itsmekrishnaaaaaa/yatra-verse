@@ -1,4 +1,4 @@
-import { Region } from '../../types/region';
+import { type Region } from '../../types/region';
 import {
   ACCOMMODATION_NIGHTLY_AUD,
   ACTIVITY_COST_AUD,

@@ -1,5 +1,5 @@
-import { Accommodation, Poi } from './trip';
-import { Region } from './region';
+import { type Accommodation, type Poi } from './trip';
+import { type Region } from './region';
 
 /**
  * Everything the planner needs to know about a destination. In the mock phase

@@ -1,8 +1,8 @@
-import { ItineraryDay, ItineraryItem, Poi } from '../../types/trip';
+import { type ItineraryDay, type ItineraryItem, type Poi } from '../../types/trip';
 import { haversineKm } from '../../config/regions';
 import { minutesToClock } from '../../utils/time';
 import { toIsoDate } from '../../utils/dates';
-import { Coordinates } from './grouping';
+import { type Coordinates } from './grouping';
 import { travelMinutes } from './travel';
 
 export type MealSlot = { poi: Poi; note: string };

@@ -1,8 +1,8 @@
-import { ItineraryDay, Poi, PreferenceSnapshot } from '../../types/trip';
+import { type ItineraryDay, type Poi, type PreferenceSnapshot } from '../../types/trip';
 import { addDays } from '../../utils/dates';
-import { AreaGroup, Coordinates, groupByArea, orderGroupsFrom, orderPoisWithinArea } from './grouping';
+import { type AreaGroup, type Coordinates, groupByArea, orderGroupsFrom, orderPoisWithinArea } from './grouping';
 import { rankPois, stopsPerDay } from './scoring';
-import { DayPlanInput, MealSlot, scheduleDay } from './scheduler';
+import { type DayPlanInput, type MealSlot, scheduleDay } from './scheduler';
 
 export type ItineraryInput = {
   cityName: string;

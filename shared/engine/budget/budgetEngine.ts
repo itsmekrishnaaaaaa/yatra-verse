@@ -1,16 +1,16 @@
 import {
-  BudgetLine,
-  BudgetLineCategory,
-  BudgetOptionId,
-  BudgetPlan,
-  PreferenceSnapshot,
+  type BudgetLine,
+  type BudgetLineCategory,
+  type BudgetOptionId,
+  type BudgetPlan,
+  type PreferenceSnapshot,
 } from '../../types/trip';
-import { Region } from '../../types/region';
+import { type Region } from '../../types/region';
 import { shareOf } from '../../utils/currency';
-import { EffectivePreferences, resolveEffective } from './effectivePreferences';
-import { CurrentCosts, buildBudgetOptions } from './budgetOptions';
+import { type EffectivePreferences, resolveEffective } from './effectivePreferences';
+import { type CurrentCosts, buildBudgetOptions } from './budgetOptions';
 import {
-  CostContext,
+  type CostContext,
   accommodationCost,
   accommodationCostFromNightly,
   activitiesCost,
