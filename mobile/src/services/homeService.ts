@@ -1,10 +1,6 @@
-import { Destination, UpcomingTrip } from '../types';
-import { destinations, upcomingTrips } from '../mock/data';
+import type { Destination } from '../types';
+import { destinations } from '../mock/data';
 
 export async function getPopularDestinations(): Promise<Destination[]> {
   return destinations;
-}
-
-export async function getUpcomingTrips(): Promise<UpcomingTrip[]> {
-  return upcomingTrips;
 }

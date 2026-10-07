@@ -1,4 +1,4 @@
-import { Destination, UpcomingTrip } from '../types';
+import type { Destination } from '../types';
 
 // Cover photos are Unsplash stand-ins for the UI. They are not live Places photos.
 export const destinations: Destination[] = [
@@ -41,21 +41,6 @@ export const destinations: Destination[] = [
     color: '#FF8A3D',
     tagline: 'Hills, trams and Atlantic light',
     imageUrl: 'https://images.unsplash.com/photo-1585208798174-6cedd86e019a?w=800',
-  },
-];
-
-export const upcomingTrips: UpcomingTrip[] = [
-  {
-    id: 't-bali',
-    title: 'Bali Adventure',
-    destination: 'Bali',
-    country: 'Indonesia',
-    dates: '12 – 19 Apr 2026',
-    budget: 'A$2,800',
-    daysToGo: 18,
-    travellersLabel: '2 travellers',
-    color: '#14B8A6',
-    imageUrl: 'https://images.unsplash.com/photo-1537996194471-e657df975ab2?w=800',
   },
 ];
 
